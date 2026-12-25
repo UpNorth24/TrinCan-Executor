@@ -1,0 +1,2231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrinCan Executor — Canada ↔ Trinidad & Tobago Estate Readiness Pilot</title>
+  <meta name="description" content="Dual-mode estate readiness and administration pilot for a Canadian executor managing a multi-property estate in Trinidad & Tobago, with local AES-256-GCM browser encryption." />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #f8fafc; --content: #ffffff; --card: #ffffff; --sidebar: #f1f5f9;
+      --border: #e2e8f0; --card-border: #e2e8f0;
+      --foreground: #0f172a; --muted-foreground: #475569;
+      --primary: #0f766e; --primary-foreground: #ffffff;
+      --secondary: #f1f5f9; --secondary-foreground: #0f172a;
+      --link: #0369a1; --success: #15803d; --warning: #b45309; --error: #b91c1c;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0b1120; --content: #0f172a; --card: #111827; --sidebar: #0f172a;
+        --border: #1e293b; --card-border: #1e293b;
+        --foreground: #f8fafc; --muted-foreground: #94a3b8;
+        --primary: #14b8a6; --primary-foreground: #042f2e;
+        --secondary: #1e293b; --secondary-foreground: #f8fafc;
+        --link: #38bdf8; --success: #4ade80; --warning: #fbbf24; --error: #f87171;
+      }
+    }
+  </style>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; }
+    .tab-btn[aria-selected="true"] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .mode-btn[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+    }
+    .soft-badge-success {
+      background: color-mix(in srgb, var(--success) 14%, transparent);
+      color: var(--success);
+      border: 1px solid color-mix(in srgb, var(--success) 32%, transparent);
+    }
+    .soft-badge-warning {
+      background: color-mix(in srgb, var(--warning) 14%, transparent);
+      color: var(--warning);
+      border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);
+    }
+    .soft-badge-error {
+      background: color-mix(in srgb, var(--error) 14%, transparent);
+      color: var(--error);
+      border: 1px solid color-mix(in srgb, var(--error) 35%, transparent);
+    }
+    .soft-badge-neutral {
+      background: color-mix(in srgb, var(--foreground) 7%, transparent);
+      color: var(--muted-foreground);
+      border: 1px solid var(--border);
+    }
+    .soft-badge-primary {
+      background: color-mix(in srgb, var(--primary) 14%, transparent);
+      color: var(--primary);
+      border: 1px solid color-mix(in srgb, var(--primary) 32%, transparent);
+    }
+    .ring-track { stroke: var(--border); }
+    .ring-fill { stroke: var(--primary); transition: stroke-dashoffset 0.45s ease; }
+    .modal-backdrop {
+      background: color-mix(in srgb, var(--background) 78%, transparent);
+      backdrop-filter: blur(4px);
+    }
+    @media print {
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      body { background: #ffffff !important; color: #111111 !important; }
+    }
+    .print-only { display: none; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
+
+  <!-- LOCK SCREEN OVERLAY -->
+  <div id="lock-screen" class="hidden fixed inset-0 z-50 bg-[var(--background)] flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-[var(--card)] border border-[var(--border)] rounded-xl p-6 space-y-5 shadow-lg">
+      <div class="space-y-1.5">
+        <div class="flex items-center gap-2 text-[var(--primary)]">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span class="text-xs font-semibold uppercase tracking-wider">AES-256-GCM Encrypted Vault</span>
+        </div>
+        <h2 class="text-xl font-semibold tracking-tight">Unlock Estate Workspace</h2>
+        <p class="text-sm text-[var(--muted-foreground)]">Your records and scanned documents are encrypted locally in this browser. Enter your vault passphrase to decrypt.</p>
+      </div>
+      <form id="unlock-form" class="space-y-3">
+        <div>
+          <label for="unlock-passphrase" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Vault Passphrase</label>
+          <input id="unlock-passphrase" type="password" required autocomplete="current-password" placeholder="Enter your passphrase" class="w-full px-3 py-2 text-sm rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+        </div>
+        <p id="unlock-error" class="hidden text-xs text-[var(--error)]"></p>
+        <button type="submit" class="w-full py-2.5 px-4 rounded-lg text-sm font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
+          Unlock Local Vault
+        </button>
+      </form>
+      <div class="pt-3 border-t border-[var(--border)] flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+        <span>Zero cloud upload · Device-only</span>
+        <button id="reset-locked-vault-btn" type="button" class="text-[var(--error)] hover:underline cursor-pointer">Reset local data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION SHELL -->
+  <div id="app-shell" class="no-print max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+
+    <!-- HEADER BAR -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-semibold tracking-tight">TrinCan Executor</h1>
+            <span class="text-xs px-2 py-0.5 rounded-md soft-badge-neutral font-medium">Canada ↔ Trinidad &amp; Tobago</span>
+            <span id="encryption-pill" class="text-xs px-2.5 py-0.5 rounded-md font-medium flex items-center gap-1.5 cursor-pointer" title="Manage local browser encryption & backups"></span>
+          </div>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">
+            Estate of <strong id="header-testator" class="text-[var(--foreground)] font-medium"></strong> · Executor: <span id="header-executor"></span> (<span id="header-citizenship"></span>)
+          </p>
+        </div>
+
+        <!-- DUAL-MODE SWITCHER + UTILITY ACTIONS -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-1" role="group" aria-label="Workspace mode">
+            <button id="mode-prepare-btn" type="button" class="mode-btn px-3 py-1.5 rounded-md text-xs font-medium transition cursor-pointer" aria-pressed="true">
+              Prepare Ahead
+            </button>
+            <button id="mode-active-btn" type="button" class="mode-btn px-3 py-1.5 rounded-md text-xs font-medium transition cursor-pointer" aria-pressed="false">
+              Active Administration
+            </button>
+          </div>
+          <button id="open-security-btn" type="button" class="px-3 py-2 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer">
+            Vault &amp; Backup
+          </button>
+          <button id="print-binder-btn" type="button" class="px-3 py-2 rounded-lg text-xs font-medium bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer">
+            Travel Binder
+          </button>
+        </div>
+      </div>
+
+      <!-- SAMPLE DATA NOTICE -->
+      <div id="sample-banner" class="hidden flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg soft-badge-primary text-xs">
+        <span><strong>Pilot Preview Mode:</strong> Loaded with realistic Trinidad &amp; Tobago sample properties, heirs, and documents so you and your wife can explore every workflow.</span>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="start-fresh-btn" type="button" class="px-2.5 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer hover:opacity-90">Start Blank Estate</button>
+          <button id="dismiss-sample-btn" type="button" class="px-2 py-1 rounded border border-[var(--border)] text-[var(--foreground)] cursor-pointer hover:opacity-80">Keep Sample</button>
+        </div>
+      </div>
+
+      <!-- PRIMARY NAVIGATION TABS -->
+      <nav class="flex items-center gap-1.5 overflow-x-auto pb-1 -mb-1" role="tablist" aria-label="Executor workspace sections">
+        <button class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-medium border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer" data-tab="readiness" role="tab" aria-selected="true">Readiness &amp; Alerts</button>
+        <button class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-medium border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer" data-tab="playbook" role="tab" aria-selected="false">Playbook &amp; Checklists</button>
+        <button class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-medium border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer" data-tab="properties" role="tab" aria-selected="false">Properties &amp; Assets</button>
+        <button class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-medium border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer" data-tab="heirs" role="tab" aria-selected="false">Heirs &amp; Bequest Map</button>
+        <button class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-medium border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer" data-tab="vault" role="tab" aria-selected="false">Document Vault</button>
+        <button class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-medium border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer" data-tab="ledger" role="tab" aria-selected="false">TTD/CAD Ledger &amp; Agencies</button>
+      </nav>
+    </header>
+
+    <!-- MAIN VIEWPORT -->
+    <main id="tab-content" class="space-y-5"></main>
+
+    <!-- FOOTER DISCLAIMER -->
+    <footer class="text-xs text-[var(--muted-foreground)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+      <span>Workflow &amp; readiness organizer only — not legal or tax advice. Confirm all filings with a Trinidad &amp; Tobago Attorney-at-Law and a Canadian cross-border CPA.</span>
+      <span class="font-mono tabular-nums">Pilot v1.0 · Local Browser Storage</span>
+    </footer>
+  </div>
+
+  <!-- MODAL CONTAINER -->
+  <div id="modal-root" class="hidden fixed inset-0 z-40 modal-backdrop flex items-center justify-center p-3 sm:p-5 no-print">
+    <div id="modal-card" class="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 sm:p-6 shadow-xl space-y-4">
+      <div class="flex items-start justify-between gap-3 pb-3 border-b border-[var(--border)]">
+        <div>
+          <h2 id="modal-title" class="text-base font-semibold"></h2>
+          <p id="modal-subtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
+        </div>
+        <button id="modal-close-btn" type="button" class="px-2.5 py-1 rounded-md text-xs border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Close</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed bottom-4 right-4 z-50 px-4 py-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] shadow-lg text-xs font-medium text-[var(--foreground)] no-print"></div>
+
+  <!-- PRINTABLE TRINIDAD TRAVEL BINDER -->
+  <section id="print-binder" class="print-only p-6 space-y-6 text-sm"></section>
+
+  <script>
+    // =========================================================================
+    // 1. WEB CRYPTO AES-256-GCM ENCRYPTION & LOCAL STORAGE ADAPTER
+    // =========================================================================
+    const STORAGE_KEY_PLAIN = 'trincan_executor_v1_plain';
+    const STORAGE_KEY_ENC = 'trincan_executor_v1_encrypted';
+    const IDB_NAME = 'TrinCanExecutorVaultDB';
+    const IDB_STORE = 'files';
+
+    const CryptoEngine = {
+      async deriveKey(passphrase, saltBytes) {
+        const enc = new TextEncoder();
+        const keyMaterial = await crypto.subtle.importKey(
+          'raw', enc.encode(passphrase), 'PBKDF2', false, ['deriveKey']
+        );
+        return crypto.subtle.deriveKey(
+          { name: 'PBKDF2', salt: saltBytes, iterations: 200000, hash: 'SHA-256' },
+          keyMaterial,
+          { name: 'AES-GCM', length: 256 },
+          false,
+          ['encrypt', 'decrypt']
+        );
+      },
+      toBase64(bytes) {
+        let bin = '';
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+        }
+        return btoa(bin);
+      },
+      fromBase64(b64) {
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes;
+      },
+      async encryptString(plaintext, passphrase) {
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const key = await this.deriveKey(passphrase, salt);
+        const ct = await crypto.subtle.encrypt(
+          { name: 'AES-GCM', iv }, key, new TextEncoder().encode(plaintext)
+        );
+        return JSON.stringify({
+          v: 1,
+          alg: 'AES-256-GCM',
+          kdf: 'PBKDF2-SHA256-200k',
+          salt: this.toBase64(salt),
+          iv: this.toBase64(iv),
+          data: this.toBase64(new Uint8Array(ct))
+        });
+      },
+      async decryptString(payloadJson, passphrase) {
+        const payload = typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson;
+        const salt = this.fromBase64(payload.salt);
+        const iv = this.fromBase64(payload.iv);
+        const data = this.fromBase64(payload.data);
+        const key = await this.deriveKey(passphrase, salt);
+        const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, data);
+        return new TextDecoder().decode(pt);
+      },
+      async encryptBytes(arrayBuffer, passphrase) {
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const key = await this.deriveKey(passphrase, salt);
+        const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, arrayBuffer);
+        return { encrypted: true, salt: this.toBase64(salt), iv: this.toBase64(iv), buffer: ct };
+      },
+      async decryptBytes(record, passphrase) {
+        const key = await this.deriveKey(passphrase, this.fromBase64(record.salt));
+        return crypto.subtle.decrypt({ name: 'AES-GCM', iv: this.fromBase64(record.iv) }, key, record.buffer);
+      }
+    };
+
+    const FileVaultDB = {
+      open() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = () => {
+            if (!req.result.objectStoreNames.contains(IDB_STORE)) {
+              req.result.createObjectStore(IDB_STORE, { keyPath: 'id' });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      },
+      async putFile(id, fileName, mimeType, arrayBuffer, passphrase) {
+        const db = await this.open();
+        let payload;
+        if (passphrase) {
+          const enc = await CryptoEngine.encryptBytes(arrayBuffer, passphrase);
+          payload = { id, fileName, mimeType, size: arrayBuffer.byteLength, ...enc };
+        } else {
+          payload = { id, fileName, mimeType, size: arrayBuffer.byteLength, encrypted: false, buffer: arrayBuffer };
+        }
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(payload);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      },
+      async getFile(id, passphrase) {
+        const db = await this.open();
+        const rec = await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get(id);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+        if (!rec) return null;
+        if (rec.encrypted) {
+          if (!passphrase) throw new Error('Vault passphrase required to decrypt attachment.');
+          const plainBuf = await CryptoEngine.decryptBytes(rec, passphrase);
+          return { fileName: rec.fileName, mimeType: rec.mimeType, buffer: plainBuf };
+        }
+        return { fileName: rec.fileName, mimeType: rec.mimeType, buffer: rec.buffer };
+      },
+      async reencryptAll(oldPassphrase, newPassphrase) {
+        const db = await this.open();
+        const all = await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        });
+        for (const rec of all) {
+          let buf = rec.buffer;
+          if (rec.encrypted) {
+            buf = await CryptoEngine.decryptBytes(rec, oldPassphrase);
+          }
+          await this.putFile(rec.id, rec.fileName, rec.mimeType, buf, newPassphrase);
+        }
+      },
+      async clearAll() {
+        const db = await this.open();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+    };
+
+    // =========================================================================
+    // 2. SAMPLE & BLANK ESTATE DATA GENERATORS
+    // =========================================================================
+    function createSampleState() {
+      return {
+        isSample: true,
+        profile: {
+          testatorName: 'Winston R. (Father — Trinidad)',
+          executorName: 'Alana M. (Wife)',
+          executorCitizenships: 'Canadian & Trinidadian (Dual Citizen)',
+          executorResidence: 'Canada',
+          mode: 'prepare_ahead',
+          willLocation: 'Original signed copy in Father\'s home safe (San Fernando); duplicate with drafting attorney in Port of Spain',
+          willSignedDate: '2025-11-14',
+          ttPassportExpiry: '2027-04-15',
+          ttBirNumber: 'Pending confirmation',
+          fxRateTtdToCad: 0.205,
+          contacts: [
+            { id: 'c1', role: 'T&T Probate Attorney-at-Law', name: 'To be retained (Shortlist in POS / San Fernando)', phone: '+1-868-___-____', email: '', notes: 'Required by law for estates > TT$4,800 (Wills & Probate Act)' },
+            { id: 'c2', role: 'Canadian Cross-Border CPA', name: 'To be consulted', phone: '+1-___-___-____', email: '', notes: 'Review CRA estate trust residency (T3) & heir Form T1135 / ACB' },
+            { id: 'c3', role: 'Local Trinidad Point Person', name: 'Uncle Desmond (San Fernando)', phone: '+1-868-555-0142', email: '', notes: 'Can check vacant properties & meet valuation surveyor' },
+            { id: 'c4', role: 'Licensed T&T Valuation Surveyor', name: 'RICS / TTIA Chartered Valuer (TBD)', phone: '+1-868-___-____', email: '', notes: 'Date-of-death valuations serve both T&T Form 22 & CRA ACB proof' }
+          ]
+        },
+        properties: [
+          {
+            id: 'p1',
+            name: 'Family Residence — Marabella',
+            address: '14 Palm Avenue, Marabella, San Fernando',
+            island: 'Trinidad',
+            acreage: 0.25,
+            useType: 'residential',
+            titleType: 'old_law_deed',
+            deedOrFolioNumber: 'DE200401829412',
+            originalDeedLocation: 'Father\'s home fireproof safe',
+            hasSurveyPlan: true,
+            valuationPin: 'SF-10482-001',
+            wasaAccount: 'WASA-882410',
+            ttecAccount: 'TTEC-441092',
+            propertyTaxStatus: 'current',
+            hasTenants: false,
+            monthlyRentTtd: 0,
+            mortgageBalanceTtd: 0,
+            estimatedValueTtd: 2400000,
+            dateOfDeathValuationReady: false,
+            assentStatus: 'pre_need',
+            notes: 'Primary residence. Confirm original deed + latest WASA clearance.'
+          },
+          {
+            id: 'p2',
+            name: 'Rental Duplex — Chaguanas',
+            address: 'Lot 8 Endeavour Gardens, Chaguanas',
+            island: 'Trinidad',
+            acreage: 0.18,
+            useType: 'rental',
+            titleType: 'rpo_certificate',
+            deedOrFolioNumber: 'Vol. 4112 Fol. 189',
+            originalDeedLocation: 'Unknown — verify with Father',
+            hasSurveyPlan: true,
+            valuationPin: '',
+            wasaAccount: 'WASA-612094',
+            ttecAccount: 'TTEC-992104',
+            propertyTaxStatus: 'unknown',
+            hasTenants: true,
+            monthlyRentTtd: 8500,
+            mortgageBalanceTtd: 180000,
+            estimatedValueTtd: 1850000,
+            dateOfDeathValuationReady: false,
+            assentStatus: 'pre_need',
+            notes: '2 active tenants. Need copies of leases, mortgage payoff contact, and Valuation PIN.'
+          },
+          {
+            id: 'p3',
+            name: 'Agricultural / Estate Parcel — Princes Town',
+            address: 'Craignish Road, Princes Town',
+            island: 'Trinidad',
+            acreage: 2.5,
+            useType: 'vacant_land',
+            titleType: 'old_law_deed',
+            deedOrFolioNumber: 'Pending title search',
+            originalDeedLocation: 'Missing — check with family attorney',
+            hasSurveyPlan: false,
+            valuationPin: '',
+            wasaAccount: 'N/A',
+            ttecAccount: 'N/A',
+            propertyTaxStatus: 'unassessed',
+            hasTenants: false,
+            monthlyRentTtd: 0,
+            mortgageBalanceTtd: 0,
+            estimatedValueTtd: 950000,
+            dateOfDeathValuationReady: false,
+            assentStatus: 'pre_need',
+            notes: 'Over 1 acre! Check Foreign Investment Act impact if any non-T&T heir inherits.'
+          },
+          {
+            id: 'p4',
+            name: 'Holiday Lot — Lowlands, Tobago',
+            address: 'Plot 22 Shirvan Connector, Tobago',
+            island: 'Tobago',
+            acreage: 0.3,
+            useType: 'vacant_land',
+            titleType: 'rpo_certificate',
+            deedOrFolioNumber: 'Vol. 5021 Fol. 44',
+            originalDeedLocation: 'Republic Bank safety deposit box',
+            hasSurveyPlan: true,
+            valuationPin: 'TB-00921-004',
+            wasaAccount: 'N/A',
+            ttecAccount: 'N/A',
+            propertyTaxStatus: 'current',
+            hasTenants: false,
+            monthlyRentTtd: 0,
+            mortgageBalanceTtd: 0,
+            estimatedValueTtd: 720000,
+            dateOfDeathValuationReady: false,
+            assentStatus: 'pre_need',
+            notes: 'Tobago land requires a Foreign Investment Act licence for ANY non-T&T/CARICOM heir regardless of size.'
+          }
+        ],
+        assets: [
+          { id: 'a1', name: 'Republic Bank Chequing & Savings', category: 'Bank Account', jurisdiction: 'Trinidad & Tobago', institution: 'Republic Bank Ltd (San Fernando)', estimatedValueTtd: 320000, probateStatus: 'form22_probate', notes: 'Verify whether solely owned or joint.' },
+          { id: 'a2', name: 'TT Unit Trust Corporation (UTC) Growth Fund', category: 'Investment', jurisdiction: 'Trinidad & Tobago', institution: 'UTC Trinidad', estimatedValueTtd: 480000, probateStatus: 'form22_probate', notes: 'Check if named beneficiary exists on file.' },
+          { id: 'a3', name: 'Sagicor Life Insurance Policy', category: 'Insurance', jurisdiction: 'Trinidad & Tobago', institution: 'Sagicor Life Inc.', estimatedValueTtd: 250000, probateStatus: 'direct_beneficiary', notes: 'Named beneficiary bypasses probate if kept updated.' },
+          { id: 'a4', name: 'US Dollar Brokerage Account', category: 'Foreign Account', jurisdiction: 'Outside T&T', institution: 'US / Offshore Institution', estimatedValueTtd: 410000, probateStatus: 'foreign_separate', notes: 'Excluded from T&T Supreme Court Form 22 Inventory — handle under foreign rules.' }
+        ],
+        heirs: [
+          { id: 'h1', fullLegalName: 'Alana M. (Executor)', relationship: 'Daughter', countryOfResidence: 'Canada', citizenship: 'TT', phone: '+1-416-555-0190', email: 'alana@example.com', prefersWhatsApp: true, idVerified: true, notes: 'Dual CA/T&T citizen — exempt from T&T FIA land licence.' },
+          { id: 'h2', fullLegalName: 'Marcus R.', relationship: 'Son', countryOfResidence: 'Trinidad & Tobago', citizenship: 'TT', phone: '+1-868-555-0114', email: 'marcus@example.com', prefersWhatsApp: true, idVerified: true, notes: 'Lives in Chaguanas; familiar with rental tenants.' },
+          { id: 'h3', fullLegalName: 'Priya S.', relationship: 'Daughter', countryOfResidence: 'Canada', citizenship: 'Foreign', phone: '+1-604-555-0182', email: 'priya@example.com', prefersWhatsApp: true, idVerified: false, notes: 'Canadian citizen only — verify T&T citizenship eligibility or FIA rules.' },
+          { id: 'h4', fullLegalName: 'Devon R.', relationship: 'Son', countryOfResidence: 'United Kingdom', citizenship: 'Foreign', phone: '+44-7700-900123', email: 'devon@example.com', prefersWhatsApp: true, idVerified: false, notes: 'UK resident; non-T&T citizen.' },
+          { id: 'h5', fullLegalName: 'Nadia K.', relationship: 'Granddaughter', countryOfResidence: 'Trinidad & Tobago', citizenship: 'TT', phone: '+1-868-555-0165', email: '', prefersWhatsApp: true, idVerified: false, notes: 'Verify full legal name on birth certificate.' },
+          { id: 'h6', fullLegalName: 'Andre R.', relationship: 'Nephew', countryOfResidence: 'United States', citizenship: 'Foreign', phone: '+1-305-555-0148', email: 'andre@example.com', prefersWhatsApp: false, idVerified: false, notes: 'US resident.' }
+        ],
+        bequests: [
+          { id: 'b1', assetType: 'property', assetId: 'p1', heirId: 'h1', sharePercent: 50, conditions: 'Shared residential home', status: 'planned' },
+          { id: 'b2', assetType: 'property', assetId: 'p1', heirId: 'h2', sharePercent: 50, conditions: 'Shared residential home', status: 'planned' },
+          { id: 'b3', assetType: 'property', assetId: 'p2', heirId: 'h1', sharePercent: 34, conditions: 'Rental income split', status: 'planned' },
+          { id: 'b4', assetType: 'property', assetId: 'p2', heirId: 'h2', sharePercent: 33, conditions: 'Rental income split', status: 'planned' },
+          { id: 'b5', assetType: 'property', assetId: 'p2', heirId: 'h3', sharePercent: 33, conditions: 'Rental income split — Canadian resident (T1135 check)', status: 'planned' },
+          { id: 'b6', assetType: 'property', assetId: 'p3', heirId: 'h3', sharePercent: 50, conditions: '2.5-acre parcel — FIA check needed', status: 'planned' },
+          { id: 'b7', assetType: 'property', assetId: 'p3', heirId: 'h4', sharePercent: 50, conditions: '2.5-acre parcel — FIA check needed', status: 'planned' },
+          { id: 'b8', assetType: 'property', assetId: 'p4', heirId: 'h6', sharePercent: 100, conditions: 'Tobago lot — FIA licence required for non-T&T citizen!', status: 'planned' },
+          { id: 'b9', assetType: 'residue', assetId: '', heirId: 'h5', sharePercent: 100, conditions: 'Specific cash bequest & residue share to confirm', status: 'planned' }
+        ],
+        documents: [
+          { id: 'd1', title: 'Last Will & Testament (Signed Copy)', category: 'will', linkedPropertyId: '', physicalOriginalLocation: 'Father\'s fireproof safe, Marabella', digitalStatus: 'missing', expiryDate: '', apostilleStatus: 'not_required', notes: 'Need clear scan of every page + witness contact info.' },
+          { id: 'd2', title: 'Marabella Residence — Old Law Deed', category: 'property_deed', linkedPropertyId: 'p1', physicalOriginalLocation: 'Father\'s fireproof safe, Marabella', digitalStatus: 'scanned_local', expiryDate: '', apostilleStatus: 'not_required', notes: 'Deed #DE200401829412 verified.' },
+          { id: 'd3', title: 'Chaguanas Duplex — RPO Certificate of Title', category: 'property_deed', linkedPropertyId: 'p2', physicalOriginalLocation: 'Unknown — locate with Father', digitalStatus: 'missing', expiryDate: '', apostilleStatus: 'not_required', notes: 'Needed before Deed of Assent / Memorandum of Transfer.' },
+          { id: 'd4', title: 'Princes Town Land — Deed & Survey Plan', category: 'property_deed', linkedPropertyId: 'p3', physicalOriginalLocation: 'Missing — order Deeds Registry search', digitalStatus: 'missing', expiryDate: '', apostilleStatus: 'not_required', notes: 'High priority pre-need check.' },
+          { id: 'd5', title: 'Executor T&T Passport & National ID', category: 'vital_id', linkedPropertyId: '', physicalOriginalLocation: 'Canada home safe', digitalStatus: 'scanned_local', expiryDate: '2027-04-15', apostilleStatus: 'not_required', notes: 'Keep T&T passport valid for smooth travel and local banking.' },
+          { id: 'd6', title: 'Executor Affidavit (Template / Apostille Track)', category: 'apostille_court', linkedPropertyId: '', physicalOriginalLocation: 'Drafted when probate opens', digitalStatus: 'missing', expiryDate: '', apostilleStatus: 'needs_notary', notes: 'If signed in Canada: Notary Public → Canadian Apostille → Courier to T&T Attorney.' }
+        ],
+        tasks: [
+          // Prepare Ahead
+          { id: 't1', phase: 'prepare_ahead', title: 'Confirm physical location of Original Will & verify both witnesses', agency: 'Family / Drafting Attorney', priority: 'critical', status: 'in_progress', notes: 'Original wet-ink will is mandatory for Supreme Court Probate Registry.' },
+          { id: 't2', phase: 'prepare_ahead', title: 'Locate original Deeds / RPO Certificates & Survey Plans for all properties', agency: 'Father / Deeds Registry', priority: 'critical', status: 'todo', notes: 'Missing deeds cause the longest delays in T&T probate.' },
+          { id: 't3', phase: 'prepare_ahead', title: 'Collect Valuation Division PINs, WASA & Property Tax receipts per property', agency: 'Valuation Division / WASA', priority: 'high', status: 'todo', notes: 'Confirm whether Valuation Return Forms were filed.' },
+          { id: 't4', phase: 'prepare_ahead', title: 'Verify Executor T&T Passport, National ID & obtain T&T BIR number if needed', agency: 'T&T Immigration / IRD', priority: 'high', status: 'done', notes: 'Dual citizenship exempts wife from Foreign Investment Act land restrictions.' },
+          { id: 't5', phase: 'prepare_ahead', title: 'Shortlist a Trinidad & Tobago Probate & Conveyancing Attorney-at-Law', agency: 'T&T Attorney-at-Law', priority: 'high', status: 'todo', notes: 'Mandatory for estates valued over TT$4,800.' },
+          { id: 't6', phase: 'prepare_ahead', title: 'Review multi-heir property splits & Foreign Investment Act exposure with Father', agency: 'Family / T&T Attorney', priority: 'high', status: 'todo', notes: 'Check non-T&T citizen heirs on Princes Town (>1 acre) and Tobago.' },
+          // First 72 Hours & Travel
+          { id: 't7', phase: 'first_72h', title: 'Book travel to Trinidad, accommodation & pack printed Travel Binder + T&T Passport', agency: 'Executor (Canada)', priority: 'critical', status: 'todo', notes: 'Include original will location, attorney info, and local point-person contacts.' },
+          { id: 't8', phase: 'first_72h', title: 'Obtain 6–10 certified copies of Death Certificate', agency: 'Registrar General\'s Dept (T&T)', priority: 'critical', status: 'todo', notes: 'Needed for Probate Registry, banks, insurers, BIR, and Canadian records.' },
+          { id: 't9', phase: 'first_72h', title: 'Secure vacant properties, verify home insurance & notify rental tenants', agency: 'Local Caretaker / Insurer', priority: 'high', status: 'todo', notes: 'Confirm vacancy clauses on property insurance policies.' },
+          { id: 't10', phase: 'first_72h', title: 'Retain T&T Attorney-at-Law & deliver Original Will + Property Folder', agency: 'T&T Attorney-at-Law', priority: 'critical', status: 'todo', notes: 'Obtain fee agreement (check Wills & Probate Act fee schedule vs fixed fee).' },
+          // T&T Probate (Chap. 9:03)
+          { id: 't11', phase: 'tt_probate', title: 'Commission Date-of-Death Valuations for all T&T properties & Bank Certificates of Value', agency: 'Chartered Valuer / Banks', priority: 'critical', status: 'todo', notes: 'Valuations serve BOTH T&T Form 22 Inventory and Canadian CRA Adjusted Cost Base proof.' },
+          { id: 't12', phase: 'tt_probate', title: 'Prepare Form 22 Inventory (Trinidad & Tobago Assets ONLY)', agency: 'T&T Attorney-at-Law', priority: 'critical', status: 'todo', notes: 'Do NOT list foreign assets on T&T Supreme Court Probate Inventory.' },
+          { id: 't13', phase: 'tt_probate', title: 'Execute Executor\'s Affidavit (in T&T or via Canadian Notary + Apostille + Courier)', agency: 'Executor / Notary / Apostille', priority: 'high', status: 'todo', notes: 'Canada & T&T both recognize Hague Apostilles (since Jan 2024).' },
+          { id: 't14', phase: 'tt_probate', title: 'File Grant of Probate application & track Gazette + Newspaper ads (2x, 1 week apart)', agency: 'Supreme Court Probate Registry', priority: 'high', status: 'todo', notes: 'Monitor for Registrar queries or caveats.' },
+          { id: 't15', phase: 'tt_probate', title: 'Receive Sealed Grant of Probate, settle debts & file final BIR income tax return', agency: 'Probate Registry / BIR (IRD)', priority: 'high', status: 'todo', notes: 'Keep separate accounting of pre-death capital vs post-death rental income.' },
+          { id: 't16', phase: 'tt_probate', title: 'Obtain WASA / Property Tax clearances & register Deed of Assent per property', agency: 'Deeds Registry / WASA / IRD', priority: 'high', status: 'todo', notes: 'Separate transfer instrument required for each parcel of real estate.' },
+          // Cross-Border Tax
+          { id: 't17', phase: 'cross_border_tax', title: 'Consult Canadian cross-border CPA on CRA estate trust residency (T3 return risk)', agency: 'Canadian CPA / CRA', priority: 'critical', status: 'todo', notes: 'Central management and control from Canada can cause CRA to deem the foreign estate resident.' },
+          { id: 't18', phase: 'cross_border_tax', title: 'Archive Date-of-Death Valuation Reports for Canadian heirs (CRA Cost Base / ACB)', agency: 'Canadian CPA', priority: 'high', status: 'todo', notes: 'Protects Canadian heirs from overpaying capital gains tax if they later sell T&T property.' },
+          { id: 't19', phase: 'cross_border_tax', title: 'Review CRA Form T1135 (>CAD $100k foreign rental/investment property) & Form T1142', agency: 'Canadian CPA / CRA', priority: 'high', status: 'todo', notes: 'Applies to Canadian-resident beneficiaries holding non-personal-use foreign property.' }
+        ],
+        ledger: [
+          { id: 'l1', date: '2026-12-10', type: 'expense', taxClassification: 'reimbursable_executor_expense', currency: 'TTD', amount: 1500, fxRateToCad: 0.205, linkedPropertyId: 'p3', description: 'Preliminary Deeds Registry title search (Princes Town parcel)' },
+          { id: 'l2', date: '2026-12-15', type: 'expense', taxClassification: 'reimbursable_executor_expense', currency: 'CAD', amount: 450, fxRateToCad: 0.205, linkedPropertyId: '', description: 'Initial Canadian cross-border CPA consultation (CRA estate residency)' }
+        ],
+        agencies: [
+          { id: 'ag1', agency: 'Supreme Court Probate Registry (Port of Spain / San Fernando)', purpose: 'Grant of Probate & Form 22 Filing', reference: 'Pre-filing', status: 'not_started', courierTracking: '', notes: 'Filed exclusively through T&T Attorney-at-Law for estates > TT$4,800.' },
+          { id: 'ag2', agency: 'Registrar General\'s Department (Deeds & Civil Registry)', purpose: 'Certified Death Certificates & Deeds of Assent', reference: 'Pre-filing', status: 'not_started', courierTracking: '', notes: 'Order 6–10 certified Death Certificates immediately upon passing.' },
+          { id: 'ag3', agency: 'Board of Inland Revenue (BIR / IRD)', purpose: 'Deceased Final Tax Return & Estate BIR Number', reference: 'Pending BIR #', status: 'not_started', courierTracking: '', notes: 'Track T&T property tax & rental income reporting.' },
+          { id: 'ag4', agency: 'Valuation Division (Ministry of Finance)', purpose: 'Property PINs & Ownership Roll Updates', reference: '2 of 4 PINs logged', status: 'in_progress', courierTracking: '', notes: 'Missing PINs for Chaguanas and Princes Town.' },
+          { id: 'ag5', agency: 'Canadian Notary & Apostille Authority (Provincial / Global Affairs)', purpose: 'Apostille for Affidavits / POAs signed in Canada', reference: 'Ready when needed', status: 'not_started', courierTracking: '', notes: 'Trinidad & Tobago accepts Canadian Apostilles (no embassy legalization needed).' }
+        ]
+      };
+    }
+
+    function createBlankState() {
+      const s = createSampleState();
+      return {
+        isSample: false,
+        profile: {
+          testatorName: 'Father\'s Estate (Trinidad)',
+          executorName: 'Primary Executor',
+          executorCitizenships: 'Canadian & Trinidadian (Dual Citizen)',
+          executorResidence: 'Canada',
+          mode: 'prepare_ahead',
+          willLocation: '',
+          willSignedDate: '',
+          ttPassportExpiry: '',
+          ttBirNumber: '',
+          fxRateTtdToCad: 0.205,
+          contacts: [
+            { id: 'c1', role: 'T&T Probate Attorney-at-Law', name: '', phone: '', email: '', notes: 'Required for T&T estates > TT$4,800' },
+            { id: 'c2', role: 'Canadian Cross-Border CPA', name: '', phone: '', email: '', notes: 'CRA estate residency & foreign property reporting' }
+          ]
+        },
+        properties: [],
+        assets: [],
+        heirs: [],
+        bequests: [],
+        documents: [],
+        tasks: s.tasks.map(t => ({ ...t, status: 'todo' })),
+        ledger: [],
+        agencies: s.agencies.map(a => ({ ...a, reference: '', status: 'not_started' }))
+      };
+    }
+
+    // =========================================================================
+    // 3. APP STATE & PERSISTENCE
+    // =========================================================================
+    let state = null;
+    let activeTab = 'readiness';
+    let activePlaybookFilter = 'all';
+    let heirSearch = '';
+    let heirCitizenFilter = 'all';
+    let vaultCategoryFilter = 'all';
+    let vaultPassphrase = null; // kept only in RAM while unlocked
+    let isEncryptedMode = false;
+
+    const uid = (prefix) => prefix + '_' + Math.random().toString(36).slice(2, 9);
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function fmtTtd(val) {
+      const n = Number(val) || 0;
+      return 'TT$' + n.toLocaleString('en-CA', { maximumFractionDigits: 0 });
+    }
+
+    function fmtCad(val) {
+      const n = Number(val) || 0;
+      return 'CA$' + n.toLocaleString('en-CA', { maximumFractionDigits: 0 });
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    async function persistState() {
+      if (!state) return;
+      const json = JSON.stringify(state);
+      if (isEncryptedMode && vaultPassphrase) {
+        const cipher = await CryptoEngine.encryptString(json, vaultPassphrase);
+        localStorage.setItem(STORAGE_KEY_ENC, cipher);
+        localStorage.removeItem(STORAGE_KEY_PLAIN);
+      } else {
+        localStorage.setItem(STORAGE_KEY_PLAIN, json);
+      }
+    }
+
+    async function bootstrap() {
+      const enc = localStorage.getItem(STORAGE_KEY_ENC);
+      if (enc) {
+        isEncryptedMode = true;
+        document.getElementById('lock-screen').classList.remove('hidden');
+        document.getElementById('app-shell').classList.add('hidden');
+        return;
+      }
+      const plain = localStorage.getItem(STORAGE_KEY_PLAIN);
+      if (plain) {
+        try {
+          state = JSON.parse(plain);
+        } catch {
+          state = createSampleState();
+        }
+      } else {
+        state = createSampleState();
+        await persistState();
+      }
+      renderAll();
+    }
+
+    // =========================================================================
+    // 4. "LOOK AROUND CORNERS" ALERT & READINESS ENGINE
+    // =========================================================================
+    function computeAlertsAndReadiness() {
+      const alerts = [];
+      const fx = Number(state.profile.fxRateTtdToCad) || 0.205;
+
+      // 1. Will location check
+      if (!state.profile.willLocation || !state.profile.willLocation.trim()) {
+        alerts.push({ severity: 'error', tag: 'Will & Authority', title: 'Original Will physical location not logged', detail: 'The Supreme Court Probate Registry requires the original wet-ink will. Record exactly where it is stored now.' });
+      }
+      const willDoc = state.documents.find(d => d.category === 'will' && d.digitalStatus !== 'missing');
+      if (!willDoc) {
+        alerts.push({ severity: 'warning', tag: 'Document Vault', title: 'No digital scan of the signed Will in vault', detail: 'Store a clear scan of every page plus witness contact details for quick reference from Canada.' });
+      }
+
+      // 2. T&T Attorney & Mandatory TT$4,800 Gate
+      const ttEstateValueTtd =
+        state.properties.reduce((s, p) => s + (Number(p.estimatedValueTtd) || 0), 0) +
+        state.assets.filter(a => a.probateStatus === 'form22_probate').reduce((s, a) => s + (Number(a.estimatedValueTtd) || 0), 0);
+
+      if (ttEstateValueTtd > 4800) {
+        const hasAttorney = (state.profile.contacts || []).some(c => c.role.toLowerCase().includes('attorney') && c.name && !c.name.toLowerCase().includes('to be'));
+        if (!hasAttorney) {
+          alerts.push({ severity: 'warning', tag: 'T&T Probate Law', title: 'T&T Attorney-at-Law required (Estate > TT$4,800)', detail: `Estimated T&T probate estate is ${fmtTtd(ttEstateValueTtd)}. Under the Wills and Probate Act, a local T&T attorney must file at the Supreme Court. Shortlist one now while preparing ahead.` });
+        }
+      }
+
+      // 3. Property deed, PIN, and tenant checks
+      state.properties.forEach(p => {
+        if (!p.originalDeedLocation || p.originalDeedLocation.toLowerCase().includes('unknown') || p.originalDeedLocation.toLowerCase().includes('missing')) {
+          alerts.push({ severity: 'error', tag: 'Title Risk', title: `Original deed location unverified: ${p.name}`, detail: 'Missing deeds or unrecorded chains of title are the #1 cause of T&T probate delays. Locate or run a Deeds Registry search while her father can assist.' });
+        }
+        if (!p.valuationPin) {
+          alerts.push({ severity: 'warning', tag: 'Property Tax / PIN', title: `Missing Valuation Division PIN: ${p.name}`, detail: 'Log the Valuation Division Property Identification Number (PIN) and check property tax/WASA status.' });
+        }
+        if (p.hasTenants && state.profile.mode === 'active_admin') {
+          alerts.push({ severity: 'warning', tag: 'Active Rental', title: `Active rental requires immediate management: ${p.name}`, detail: `Collecting ${fmtTtd(p.monthlyRentTtd)}/mo rent during administration creates post-death estate income (track separately in Ledger for BIR & CRA).` });
+        }
+
+        // Check linked heirs for FIA & Co-ownership
+        const propBequests = state.bequests.filter(b => b.assetType === 'property' && b.assetId === p.id);
+        if (propBequests.length === 0) {
+          alerts.push({ severity: 'warning', tag: 'Bequest Gap', title: `No heirs mapped yet: ${p.name}`, detail: 'Map intended heirs on the Bequest Map to confirm clarity against the will.' });
+        }
+        if (propBequests.length >= 3) {
+          alerts.push({ severity: 'warning', tag: 'Co-Ownership Friction', title: `${propBequests.length} heirs share ${p.name}`, detail: 'Multiple co-owners on a single T&T parcel can complicate upkeep, rent, or future sale. Confirm whether the will provides sale/buyout flexibility.' });
+        }
+        propBequests.forEach(b => {
+          const h = state.heirs.find(x => x.id === b.heirId);
+          if (!h) return;
+          if (h.citizenship === 'Foreign') {
+            const isTobago = p.island === 'Tobago';
+            const overResLimit = p.island === 'Trinidad' && p.useType !== 'commercial' && (Number(p.acreage) || 0) > 1;
+            const overComLimit = p.island === 'Trinidad' && p.useType === 'commercial' && (Number(p.acreage) || 0) > 5;
+            if (isTobago || overResLimit || overComLimit) {
+              alerts.push({
+                severity: 'error',
+                tag: 'Foreign Investment Act',
+                title: `FIA Licence Risk: ${h.fullLegalName} → ${p.name}`,
+                detail: isTobago
+                  ? 'Non-T&T/CARICOM nationals require a Foreign Investment Act licence to hold ANY land in Tobago, regardless of size.'
+                  : `Non-T&T/CARICOM nationals need a Foreign Investment Act licence for >1 acre residential (or >5 acres commercial) in Trinidad (${p.acreage} acres logged).`
+              });
+            }
+          }
+          // Canadian heir T1135 check
+          if (h.countryOfResidence.toLowerCase().includes('canada') && (p.useType === 'rental' || p.useType === 'commercial' || p.useType === 'vacant_land')) {
+            const shareCad = (Number(p.estimatedValueTtd) || 0) * ((Number(b.sharePercent) || 100) / 100) * fx;
+            if (shareCad >= 100000) {
+              alerts.push({
+                severity: 'warning',
+                tag: 'CRA Form T1135',
+                title: `Foreign Property Reporting: ${h.fullLegalName} (${p.name})`,
+                detail: `Estimated share (${fmtCad(shareCad)}) of non-personal-use foreign property exceeds CA$100,000. Flag annual CRA Form T1135 reporting and secure a Date-of-Death T&T valuation for Canadian ACB proof.`
+              });
+            }
+          }
+        });
+      });
+
+      // 4. CRA Executor Tax Residency Always-On Checkpoint
+      const cpaDone = state.tasks.some(t => t.id === 't17' && t.status === 'done');
+      if (!cpaDone) {
+        alerts.push({
+          severity: 'warning',
+          tag: 'CRA Estate Residency',
+          title: 'Canadian-resident executor → CRA trust residency review needed',
+          detail: 'Because the executor resides in Canada, CRA central-management-and-control rules can treat a foreign estate as a Canadian-resident trust (T3 return). Confirm strategy with a Canadian cross-border CPA before probate.'
+        });
+      }
+
+      // 5. Foreign assets separate from Form 22 reminder
+      const foreignAssets = state.assets.filter(a => a.jurisdiction !== 'Trinidad & Tobago');
+      if (foreignAssets.length > 0) {
+        alerts.push({
+          severity: 'neutral',
+          tag: 'Form 22 Boundary',
+          title: `${foreignAssets.length} non-T&T asset(s) separated from Form 22 Inventory`,
+          detail: 'T&T Supreme Court Probate Registry only accepts Trinidad & Tobago assets on Form 22. Foreign holdings are automatically segregated in the Asset Register.'
+        });
+      }
+
+      // 6. T&T Passport expiry check
+      if (state.profile.ttPassportExpiry) {
+        const exp = new Date(state.profile.ttPassportExpiry);
+        const monthsLeft = (exp - new Date()) / (1000 * 60 * 60 * 24 * 30);
+        if (monthsLeft < 9) {
+          alerts.push({ severity: 'warning', tag: 'Dual-Citizen ID', title: 'Executor T&T Passport expiring within 9 months', detail: `Expiry logged as ${state.profile.ttPassportExpiry}. Renew ahead of time for smooth emergency travel and in-person T&T filings.` });
+        }
+      }
+
+      // Readiness Pillar Scores (0-100)
+      const willScore = Math.round(
+        ((state.profile.willLocation ? 50 : 0) + (willDoc ? 50 : 0))
+      );
+
+      let propScore = 0;
+      if (state.properties.length > 0) {
+        const perProp = state.properties.map(p => {
+          let pts = 0;
+          if (p.titleType && p.titleType !== 'unknown') pts += 25;
+          if (p.originalDeedLocation && !p.originalDeedLocation.toLowerCase().includes('unknown') && !p.originalDeedLocation.toLowerCase().includes('missing')) pts += 35;
+          if (p.valuationPin) pts += 20;
+          if (p.hasSurveyPlan) pts += 20;
+          return pts;
+        });
+        propScore = Math.round(perProp.reduce((a, b) => a + b, 0) / perProp.length);
+      }
+
+      let heirScore = 0;
+      if (state.heirs.length > 0) {
+        const verifiedPct = state.heirs.filter(h => h.idVerified).length / state.heirs.length;
+        const mappedProps = state.properties.length ? (state.properties.filter(p => state.bequests.some(b => b.assetType === 'property' && b.assetId === p.id)).length / state.properties.length) : 1;
+        heirScore = Math.round((verifiedPct * 50) + (mappedProps * 50));
+      }
+
+      const vaultScore = state.documents.length
+        ? Math.round((state.documents.filter(d => d.digitalStatus !== 'missing').length / state.documents.length) * 100)
+        : 0;
+
+      const prepTasks = state.tasks.filter(t => t.phase === 'prepare_ahead' || t.phase === 'cross_border_tax');
+      const crossBorderScore = prepTasks.length
+        ? Math.round((prepTasks.filter(t => t.status === 'done').length / prepTasks.length) * 100)
+        : 0;
+
+      const overall = Math.round((willScore + propScore + heirScore + vaultScore + crossBorderScore) / 5);
+
+      return {
+        alerts,
+        ttEstateValueTtd,
+        pillars: [
+          { name: 'Will & Authority', score: willScore },
+          { name: 'Properties & Deeds', score: propScore },
+          { name: 'Heir Clarity', score: heirScore },
+          { name: 'Document Vault', score: vaultScore },
+          { name: 'Cross-Border Prep', score: crossBorderScore }
+        ],
+        overall
+      };
+    }
+
+    // =========================================================================
+    // 5. RENDERING FUNCTIONS
+    // =========================================================================
+    function renderHeader() {
+      document.getElementById('header-testator').textContent = state.profile.testatorName || 'Unnamed Estate';
+      document.getElementById('header-executor').textContent = state.profile.executorName || 'Unassigned';
+      document.getElementById('header-citizenship').textContent = state.profile.executorCitizenships || 'Dual Citizen';
+
+      const isPrep = state.profile.mode === 'prepare_ahead';
+      document.getElementById('mode-prepare-btn').setAttribute('aria-pressed', String(isPrep));
+      document.getElementById('mode-active-btn').setAttribute('aria-pressed', String(!isPrep));
+
+      const pill = document.getElementById('encryption-pill');
+      if (isEncryptedMode) {
+        pill.className = 'text-xs px-2.5 py-0.5 rounded-md font-medium flex items-center gap-1.5 cursor-pointer soft-badge-success';
+        pill.innerHTML = '<span>AES-256 Encrypted (Unlocked)</span>';
+      } else {
+        pill.className = 'text-xs px-2.5 py-0.5 rounded-md font-medium flex items-center gap-1.5 cursor-pointer soft-badge-warning';
+        pill.innerHTML = '<span>Local Storage · Set Passphrase</span>';
+      }
+
+      const sampleBanner = document.getElementById('sample-banner');
+      if (state.isSample) sampleBanner.classList.remove('hidden');
+      else sampleBanner.classList.add('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.setAttribute('aria-selected', String(btn.dataset.tab === activeTab));
+      });
+    }
+
+    function renderReadinessTab() {
+      const { alerts, pillars, overall, ttEstateValueTtd } = computeAlertsAndReadiness();
+      const fx = Number(state.profile.fxRateTtdToCad) || 0.205;
+      const circ = 2 * Math.PI * 44;
+      const offset = circ - (overall / 100) * circ;
+      const isPrep = state.profile.mode === 'prepare_ahead';
+
+      const criticalCount = alerts.filter(a => a.severity === 'error').length;
+      const warnCount = alerts.filter(a => a.severity === 'warning').length;
+
+      return `
+        <!-- MODE CONTEXT BANNER -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">${isPrep ? 'Mode 1 · Prepare Ahead' : 'Mode 2 · Active Administration'}</span>
+            </div>
+            <h2 class="text-base font-semibold">${isPrep ? 'Pre-Need Readiness Consultant' : 'Active Trinidad & Tobago Probate Control Center'}</h2>
+            <p class="text-xs sm:text-sm text-[var(--muted-foreground)] max-w-3xl">
+              ${isPrep
+                ? 'Gather deeds, PINs, account records, and heir details while her father is living—surfacing cross-border legal and tax gotchas early.'
+                : 'Follow the First 72 Hours travel checklist, Supreme Court Form 22 Probate milestones, agency handoffs, and per-property Deeds of Assent.'}
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2 shrink-0">
+            <button onclick="openProfileModal()" class="px-3.5 py-2 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer">Edit Estate Profile</button>
+            <button onclick="switchTab('playbook')" class="px-3.5 py-2 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">${isPrep ? 'Open Readiness Checklist' : 'Open First-72h Playbook'}</button>
+          </div>
+        </section>
+
+        <!-- SUMMARY METRICS & READINESS RING -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 flex items-center gap-5">
+            <div class="relative w-24 h-24 shrink-0">
+              <svg class="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
+                <circle class="ring-track" cx="50" cy="50" r="44" fill="none" stroke-width="8"/>
+                <circle class="ring-fill" cx="50" cy="50" r="44" fill="none" stroke-width="8" stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${offset}"/>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span class="text-xl font-bold tabular-nums">${overall}%</span>
+                <span class="text-xs text-[var(--muted-foreground)]">Ready</span>
+              </div>
+            </div>
+            <div class="space-y-2 flex-1 min-w-0">
+              <h3 class="text-sm font-semibold">Readiness Pillars</h3>
+              <div class="space-y-1.5">
+                ${pillars.map(p => `
+                  <div class="space-y-0.5">
+                    <div class="flex justify-between text-xs">
+                      <span class="text-[var(--muted-foreground)] truncate">${esc(p.name)}</span>
+                      <span class="font-mono tabular-nums font-medium">${p.score}%</span>
+                    </div>
+                    <div class="h-1.5 rounded-full bg-[var(--background)] overflow-hidden">
+                      <div class="h-full rounded-full bg-[var(--primary)]" style="width:${p.score}%"></div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 grid grid-cols-2 gap-3 content-between">
+            <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">T&amp;T Properties</div>
+              <div class="text-xl font-semibold tabular-nums mt-0.5">${state.properties.length}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${state.properties.filter(p => p.island === 'Tobago').length} in Tobago</div>
+            </div>
+            <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Heirs Mapped</div>
+              <div class="text-xl font-semibold tabular-nums mt-0.5">${state.heirs.length}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${state.heirs.filter(h => h.citizenship === 'Foreign').length} non-T&amp;T citizens</div>
+            </div>
+            <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">T&amp;T Probate Value</div>
+              <div class="text-base font-semibold tabular-nums mt-0.5">${fmtTtd(ttEstateValueTtd)}</div>
+              <div class="text-xs text-[var(--muted-foreground)] tabular-nums">${fmtCad(ttEstateValueTtd * fx)}</div>
+            </div>
+            <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Active Flags</div>
+              <div class="text-xl font-semibold tabular-nums mt-0.5">${criticalCount + warnCount}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${criticalCount} critical · ${warnCount} review</div>
+            </div>
+          </div>
+
+          <!-- WILL & KEY CONTACTS QUICK PANEL -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-semibold">Will &amp; Key Contacts</h3>
+              <button onclick="openContactModal()" class="text-xs text-[var(--link)] hover:underline cursor-pointer">+ Add Contact</button>
+            </div>
+            <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-1">
+              <div class="text-xs font-medium text-[var(--muted-foreground)]">Original Will Location</div>
+              <div class="text-xs text-[var(--foreground)]">${esc(state.profile.willLocation || 'Not recorded yet — add in Estate Profile')}</div>
+              <div class="text-xs text-[var(--muted-foreground)] pt-1">T&amp;T Passport Exp: <span class="font-mono text-[var(--foreground)]">${esc(state.profile.ttPassportExpiry || 'Not set')}</span></div>
+            </div>
+            <div class="space-y-2 max-h-40 overflow-y-auto pr-1">
+              ${(state.profile.contacts || []).map(c => `
+                <div class="flex items-start justify-between gap-2 text-xs pb-2 border-b border-[var(--card-border)] last:border-0 last:pb-0">
+                  <div class="min-w-0">
+                    <div class="font-medium truncate">${esc(c.role)}</div>
+                    <div class="text-[var(--muted-foreground)] truncate">${esc(c.name || 'Not assigned')} ${c.phone ? '· ' + esc(c.phone) : ''}</div>
+                  </div>
+                  <button onclick="deleteContact('${c.id}')" class="text-[var(--muted-foreground)] hover:text-[var(--error)] shrink-0 cursor-pointer" title="Remove contact">×</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </section>
+
+        <!-- LOOK AROUND CORNERS ALERTS -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold">"Look Around Corners" Cross-Border Watchlist</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">Live flags computed from your Trinidad properties, heir citizenships, documents, and Canadian tax rules.</p>
+            </div>
+            <span class="text-xs px-2.5 py-1 rounded-md soft-badge-neutral font-mono tabular-nums">${alerts.length} active items</span>
+          </div>
+          ${alerts.length === 0 ? `
+            <div class="p-4 rounded-lg soft-badge-success text-xs">No critical cross-border gaps detected right now.</div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              ${alerts.map(a => {
+                const badgeCls = a.severity === 'error' ? 'soft-badge-error' : a.severity === 'warning' ? 'soft-badge-warning' : 'soft-badge-neutral';
+                return `
+                  <div class="p-3.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-xs px-2 py-0.5 rounded font-medium ${badgeCls}">${esc(a.tag)}</span>
+                      <span class="text-xs font-medium ${a.severity === 'error' ? 'text-[var(--error)]' : a.severity === 'warning' ? 'text-[var(--warning)]' : 'text-[var(--muted-foreground)]'}">${a.severity === 'error' ? 'High Risk' : a.severity === 'warning' ? 'Action Needed' : 'Info'}</span>
+                    </div>
+                    <div class="text-sm font-medium">${esc(a.title)}</div>
+                    <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${esc(a.detail)}</p>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </section>
+      `;
+    }
+
+    function renderPlaybookTab() {
+      const phases = [
+        { id: 'all', label: 'All Phases' },
+        { id: 'prepare_ahead', label: '1. Prepare Ahead' },
+        { id: 'first_72h', label: '2. First 72 Hours & Travel' },
+        { id: 'tt_probate', label: '3. T&T Probate (Chap. 9:03)' },
+        { id: 'cross_border_tax', label: '4. Canada / CRA Tax' }
+      ];
+      const filtered = state.tasks.filter(t => activePlaybookFilter === 'all' || t.phase === activePlaybookFilter);
+      const doneCount = filtered.filter(t => t.status === 'done').length;
+
+      return `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-semibold">Executor Playbook &amp; Statutory Checklists</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Step-by-step guidance from pre-planning through Trinidad arrival, Supreme Court probate, and Canadian tax compliance.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]">${doneCount}/${filtered.length} done</span>
+              <button onclick="openTaskModal()" class="px-3.5 py-2 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">+ Add Task</button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+            ${phases.map(ph => `
+              <button onclick="setPlaybookFilter('${ph.id}')" class="whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer transition ${activePlaybookFilter === ph.id ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]'}">${ph.label}</button>
+            `).join('')}
+          </div>
+
+          <div class="divide-y divide-[var(--card-border)] border border-[var(--card-border)] rounded-lg bg-[var(--background)]">
+            ${filtered.map(t => {
+              const prioCls = t.priority === 'critical' ? 'soft-badge-error' : t.priority === 'high' ? 'soft-badge-warning' : 'soft-badge-neutral';
+              const phaseName = (phases.find(p => p.id === t.phase) || { label: t.phase }).label;
+              return `
+                <div class="p-3.5 flex items-start gap-3">
+                  <input type="checkbox" ${t.status === 'done' ? 'checked' : ''} onchange="toggleTask('${t.id}')" class="mt-1 w-4 h-4 accent-[var(--primary)] cursor-pointer shrink-0" aria-label="Mark ${esc(t.title)} complete" />
+                  <div class="flex-1 min-w-0 space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="text-sm font-medium ${t.status === 'done' ? 'line-through text-[var(--muted-foreground)]' : ''}">${esc(t.title)}</span>
+                      <span class="text-xs px-2 py-0.5 rounded ${prioCls}">${esc(t.priority)}</span>
+                      <span class="text-xs px-2 py-0.5 rounded soft-badge-neutral">${esc(phaseName)}</span>
+                    </div>
+                    <div class="text-xs text-[var(--muted-foreground)]">
+                      ${t.agency ? `<strong class="text-[var(--foreground)] font-medium">${esc(t.agency)}</strong> · ` : ''}${esc(t.notes || '')}
+                    </div>
+                  </div>
+                  <button onclick="deleteTask('${t.id}')" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--error)] px-1.5 cursor-pointer" title="Delete task">×</button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderPropertiesTab() {
+      const fx = Number(state.profile.fxRateTtdToCad) || 0.205;
+      const totalPropTtd = state.properties.reduce((s, p) => s + (Number(p.estimatedValueTtd) || 0), 0);
+      const totalMortTtd = state.properties.reduce((s, p) => s + (Number(p.mortgageBalanceTtd) || 0), 0);
+      const form22AssetsTtd = state.assets.filter(a => a.probateStatus === 'form22_probate').reduce((s, a) => s + (Number(a.estimatedValueTtd) || 0), 0);
+
+      const titleLabels = {
+        old_law_deed: 'Old Law Deed',
+        rpo_certificate: 'RPO Certificate of Title',
+        leasehold: 'Leasehold',
+        unknown: 'Unknown Title'
+      };
+
+      return `
+        <!-- KPI SUMMARY -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+            <div class="text-xs text-[var(--muted-foreground)]">Real Estate Gross Value</div>
+            <div class="text-lg font-semibold tabular-nums mt-1">${fmtTtd(totalPropTtd)}</div>
+            <div class="text-xs text-[var(--muted-foreground)] tabular-nums">${fmtCad(totalPropTtd * fx)}</div>
+          </div>
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+            <div class="text-xs text-[var(--muted-foreground)]">Form 22 Local Total</div>
+            <div class="text-lg font-semibold tabular-nums mt-1">${fmtTtd(totalPropTtd + form22AssetsTtd)}</div>
+            <div class="text-xs text-[var(--muted-foreground)]">T&amp;T probate assets only</div>
+          </div>
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+            <div class="text-xs text-[var(--muted-foreground)]">Total Mortgages</div>
+            <div class="text-lg font-semibold tabular-nums mt-1">${fmtTtd(totalMortTtd)}</div>
+            <div class="text-xs text-[var(--muted-foreground)]">${state.properties.filter(p => p.hasTenants).length} tenanted property(ies)</div>
+          </div>
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+            <div class="text-xs text-[var(--muted-foreground)]">Deeds &amp; PINs Verified</div>
+            <div class="text-lg font-semibold tabular-nums mt-1">${state.properties.filter(p => p.valuationPin).length}/${state.properties.length} PINs</div>
+            <div class="text-xs text-[var(--muted-foreground)]">${state.properties.filter(p => p.hasSurveyPlan).length}/${state.properties.length} survey plans</div>
+          </div>
+        </section>
+
+        <!-- PROPERTIES GRID -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-semibold">Trinidad &amp; Tobago Real Estate Register</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Track title system (Old Law Deed vs. RPO), Valuation PINs, WASA/property tax, tenants, and CRA Date-of-Death ACB valuations.</p>
+            </div>
+            <button onclick="openPropertyModal()" class="px-3.5 py-2 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">+ Add Property</button>
+          </div>
+
+          ${state.properties.length === 0 ? `
+            <div class="p-6 text-center rounded-lg border border-dashed border-[var(--border)] text-xs text-[var(--muted-foreground)]">
+              No properties logged yet. Click <strong>+ Add Property</strong> to record each Trinidad or Tobago holding.
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${state.properties.map(p => {
+                const linkedBequests = state.bequests.filter(b => b.assetType === 'property' && b.assetId === p.id);
+                const deedMissing = !p.originalDeedLocation || p.originalDeedLocation.toLowerCase().includes('missing') || p.originalDeedLocation.toLowerCase().includes('unknown');
+                return `
+                  <article class="rounded-xl bg-[var(--background)] border border-[var(--card-border)] p-4 space-y-3 flex flex-col justify-between">
+                    <div class="space-y-2.5">
+                      <div class="flex items-start justify-between gap-2">
+                        <div>
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            <h3 class="text-sm font-semibold">${esc(p.name)}</h3>
+                            <span class="text-xs px-2 py-0.5 rounded ${p.island === 'Tobago' ? 'soft-badge-warning' : 'soft-badge-neutral'}">${esc(p.island)}</span>
+                            <span class="text-xs px-2 py-0.5 rounded soft-badge-primary">${esc(titleLabels[p.titleType] || p.titleType)}</span>
+                          </div>
+                          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">${esc(p.address)} · ${p.acreage || '?'} acres · ${esc(p.useType.replace('_', ' '))}</p>
+                        </div>
+                        <div class="text-right shrink-0">
+                          <div class="text-sm font-semibold tabular-nums">${fmtTtd(p.estimatedValueTtd)}</div>
+                          <div class="text-xs text-[var(--muted-foreground)] tabular-nums">${fmtCad((Number(p.estimatedValueTtd) || 0) * fx)}</div>
+                        </div>
+                      </div>
+
+                      <div class="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-[var(--card-border)]">
+                        <div><span class="text-[var(--muted-foreground)]">Deed / Folio:</span> <span class="font-mono">${esc(p.deedOrFolioNumber || 'Missing')}</span></div>
+                        <div><span class="text-[var(--muted-foreground)]">Valuation PIN:</span> <span class="font-mono ${p.valuationPin ? '' : 'text-[var(--warning)]'}">${esc(p.valuationPin || 'Missing')}</span></div>
+                        <div class="col-span-2"><span class="text-[var(--muted-foreground)]">Original Deed:</span> <span class="${deedMissing ? 'text-[var(--error)] font-medium' : ''}">${esc(p.originalDeedLocation || 'Not recorded')}</span></div>
+                        <div><span class="text-[var(--muted-foreground)]">Property Tax:</span> <span class="capitalize">${esc(p.propertyTaxStatus)}</span></div>
+                        <div><span class="text-[var(--muted-foreground)]">Survey Plan:</span> ${p.hasSurveyPlan ? '<span class="text-[var(--success)]">Yes</span>' : '<span class="text-[var(--warning)]">No</span>'}</div>
+                        ${p.hasTenants ? `<div class="col-span-2 text-[var(--primary)]">Tenanted · Rent: ${fmtTtd(p.monthlyRentTtd)}/mo ${p.mortgageBalanceTtd ? '· Mortgage: ' + fmtTtd(p.mortgageBalanceTtd) : ''}</div>` : ''}
+                      </div>
+
+                      <div class="pt-2 border-t border-[var(--card-border)] space-y-1">
+                        <div class="text-xs text-[var(--muted-foreground)]">Mapped Heirs (${linkedBequests.length}):</div>
+                        <div class="flex flex-wrap gap-1.5">
+                          ${linkedBequests.length === 0 ? `<span class="text-xs text-[var(--warning)]">Unmapped — assign in Heirs tab</span>` : linkedBequests.map(b => {
+                            const h = state.heirs.find(x => x.id === b.heirId);
+                            if (!h) return '';
+                            const fiaRisk = h.citizenship === 'Foreign' && (p.island === 'Tobago' || (Number(p.acreage) || 0) > 1);
+                            return `<span class="text-xs px-2 py-0.5 rounded ${fiaRisk ? 'soft-badge-error' : 'soft-badge-neutral'}">${esc(h.fullLegalName)} (${b.sharePercent || 100}%)${fiaRisk ? ' · FIA' : ''}</span>`;
+                          }).join('')}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-2.5 border-t border-[var(--card-border)] text-xs">
+                      <span class="text-[var(--muted-foreground)]">CRA ACB Valuation: ${p.dateOfDeathValuationReady ? '<strong class="text-[var(--success)]">On File</strong>' : 'Pending (Post-Passing)'}</span>
+                      <div class="flex gap-2">
+                        <button onclick="openPropertyModal('${p.id}')" class="text-[var(--link)] hover:underline cursor-pointer">Edit</button>
+                        <button onclick="deleteProperty('${p.id}')" class="text-[var(--error)] hover:underline cursor-pointer">Delete</button>
+                      </div>
+                    </div>
+                  </article>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </section>
+
+        <!-- OTHER FINANCIAL & PERSONAL ASSETS -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold">Bank Accounts, Investments, Insurance &amp; Foreign Holdings</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">Clearly separates T&amp;T Form 22 probate assets from direct-beneficiary policies and non-T&amp;T accounts.</p>
+            </div>
+            <button onclick="openAssetModal()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer">+ Add Asset</button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                  <th class="py-2 pr-3 font-medium">Asset</th>
+                  <th class="py-2 pr-3 font-medium">Institution</th>
+                  <th class="py-2 pr-3 font-medium">Jurisdiction</th>
+                  <th class="py-2 pr-3 font-medium">Probate Scope</th>
+                  <th class="py-2 pr-3 font-medium text-right">Est. Value</th>
+                  <th class="py-2 text-right font-medium">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--card-border)]">
+                ${state.assets.length === 0 ? `<tr><td colspan="6" class="py-4 text-center text-[var(--muted-foreground)]">No financial or personal assets recorded yet.</td></tr>` : state.assets.map(a => {
+                  const scopeBadge = a.probateStatus === 'form22_probate'
+                    ? '<span class="px-2 py-0.5 rounded soft-badge-primary">T&amp;T Form 22</span>'
+                    : a.probateStatus === 'direct_beneficiary'
+                    ? '<span class="px-2 py-0.5 rounded soft-badge-success">Direct Beneficiary</span>'
+                    : '<span class="px-2 py-0.5 rounded soft-badge-warning">Foreign (Separate)</span>';
+                  return `
+                    <tr>
+                      <td class="py-2.5 pr-3"><div class="font-medium">${esc(a.name)}</div><div class="text-[var(--muted-foreground)]">${esc(a.category)}</div></td>
+                      <td class="py-2.5 pr-3 text-[var(--muted-foreground)]">${esc(a.institution)}</td>
+                      <td class="py-2.5 pr-3">${esc(a.jurisdiction)}</td>
+                      <td class="py-2.5 pr-3">${scopeBadge}</td>
+                      <td class="py-2.5 pr-3 text-right font-mono tabular-nums">${fmtTtd(a.estimatedValueTtd)}</td>
+                      <td class="py-2.5 text-right"><button onclick="deleteAsset('${a.id}')" class="text-[var(--error)] hover:underline cursor-pointer">Delete</button></td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderHeirsTab() {
+      const filteredHeirs = state.heirs.filter(h => {
+        const matchQ = !heirSearch || (h.fullLegalName + ' ' + h.relationship + ' ' + h.countryOfResidence).toLowerCase().includes(heirSearch.toLowerCase());
+        const matchC = heirCitizenFilter === 'all' || h.citizenship === heirCitizenFilter;
+        return matchQ && matchC;
+      });
+
+      return `
+        <!-- BEQUEST MATRIX -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-semibold">Property-to-Heir Bequest Map ("Who Gets What")</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Spot co-ownership clusters, missing allocations, and Trinidad &amp; Tobago Foreign Investment Act triggers at a glance.</p>
+            </div>
+            <button onclick="openBequestModal()" class="px-3.5 py-2 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">+ Map Bequest</button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                  <th class="py-2 pr-3 font-medium">Property / Estate Item</th>
+                  <th class="py-2 pr-3 font-medium">Heir</th>
+                  <th class="py-2 pr-3 font-medium">Share</th>
+                  <th class="py-2 pr-3 font-medium">Cross-Border Check</th>
+                  <th class="py-2 pr-3 font-medium">Notes</th>
+                  <th class="py-2 text-right font-medium">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--card-border)]">
+                ${state.bequests.length === 0 ? `<tr><td colspan="6" class="py-4 text-center text-[var(--muted-foreground)]">No bequest mappings yet. Click + Map Bequest to link heirs to properties or residue.</td></tr>` : state.bequests.map(b => {
+                  const prop = b.assetType === 'property' ? state.properties.find(p => p.id === b.assetId) : null;
+                  const assetLabel = b.assetType === 'property' ? (prop ? prop.name : 'Removed property') : 'Estate Residue / General';
+                  const heir = state.heirs.find(h => h.id === b.heirId);
+                  let flag = '<span class="px-2 py-0.5 rounded soft-badge-success">Clear</span>';
+                  if (prop && heir) {
+                    if (heir.citizenship === 'Foreign' && (prop.island === 'Tobago' || (Number(prop.acreage) || 0) > 1)) {
+                      flag = '<span class="px-2 py-0.5 rounded soft-badge-error">FIA Licence Risk</span>';
+                    } else if (heir.countryOfResidence.toLowerCase().includes('canada')) {
+                      flag = '<span class="px-2 py-0.5 rounded soft-badge-warning">CRA ACB / T1135</span>';
+                    }
+                  }
+                  return `
+                    <tr>
+                      <td class="py-2.5 pr-3 font-medium">${esc(assetLabel)}</td>
+                      <td class="py-2.5 pr-3">${heir ? `${esc(heir.fullLegalName)} <span class="text-[var(--muted-foreground)]">(${esc(heir.citizenship)})</span>` : 'Unknown'}</td>
+                      <td class="py-2.5 pr-3 font-mono tabular-nums">${b.sharePercent ? b.sharePercent + '%' : 'Specific'}</td>
+                      <td class="py-2.5 pr-3">${flag}</td>
+                      <td class="py-2.5 pr-3 text-[var(--muted-foreground)]">${esc(b.conditions || '')}</td>
+                      <td class="py-2.5 text-right"><button onclick="deleteBequest('${b.id}')" class="text-[var(--error)] hover:underline cursor-pointer">Remove</button></td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- HEIR DIRECTORY -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-semibold">Heir Directory (${state.heirs.length} total)</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">Track legal names, residence, citizenship status, and verified IDs across a large heir group.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="heir-search-input" type="search" value="${esc(heirSearch)}" oninput="updateHeirSearch(this.value)" placeholder="Search heirs or country..." class="px-3 py-1.5 text-xs rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+              <select onchange="updateHeirCitizenFilter(this.value)" class="px-2.5 py-1.5 text-xs rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+                <option value="all" ${heirCitizenFilter === 'all' ? 'selected' : ''}>All Citizenships</option>
+                <option value="TT" ${heirCitizenFilter === 'TT' ? 'selected' : ''}>T&amp;T Citizen</option>
+                <option value="CARICOM" ${heirCitizenFilter === 'CARICOM' ? 'selected' : ''}>CARICOM</option>
+                <option value="Foreign" ${heirCitizenFilter === 'Foreign' ? 'selected' : ''}>Foreign National</option>
+              </select>
+              <button onclick="openHeirModal()" class="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">+ Add Heir</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            ${filteredHeirs.length === 0 ? `<div class="col-span-full p-5 text-center text-xs text-[var(--muted-foreground)] border border-dashed border-[var(--border)] rounded-lg">No heirs match your filter.</div>` : filteredHeirs.map(h => {
+              const count = state.bequests.filter(b => b.heirId === h.id).length;
+              const citCls = h.citizenship === 'TT' ? 'soft-badge-success' : h.citizenship === 'CARICOM' ? 'soft-badge-primary' : 'soft-badge-warning';
+              return `
+                <div class="p-3.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-2">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <div class="text-sm font-semibold">${esc(h.fullLegalName)}</div>
+                      <div class="text-xs text-[var(--muted-foreground)]">${esc(h.relationship)} · ${esc(h.countryOfResidence)}</div>
+                    </div>
+                    <span class="text-xs px-2 py-0.5 rounded shrink-0 ${citCls}">${esc(h.citizenship)}</span>
+                  </div>
+                  <div class="text-xs text-[var(--muted-foreground)] space-y-0.5">
+                    <div>${esc(h.phone || 'No phone')} ${h.prefersWhatsApp ? '· WhatsApp' : ''}</div>
+                    <div class="truncate">${esc(h.email || 'No email')}</div>
+                  </div>
+                  <div class="flex items-center justify-between pt-2 border-t border-[var(--card-border)] text-xs">
+                    <button onclick="toggleHeirVerified('${h.id}')" class="cursor-pointer ${h.idVerified ? 'text-[var(--success)] font-medium' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">${h.idVerified ? '✓ Legal ID Verified' : '○ Verify Legal ID'}</button>
+                    <div class="flex items-center gap-2">
+                      <span class="text-[var(--muted-foreground)]">${count} item(s)</span>
+                      <button onclick="openHeirModal('${h.id}')" class="text-[var(--link)] hover:underline cursor-pointer">Edit</button>
+                      <button onclick="deleteHeir('${h.id}')" class="text-[var(--error)] hover:underline cursor-pointer">×</button>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderVaultTab() {
+      const cats = [
+        { id: 'all', label: 'All Folders' },
+        { id: 'will', label: 'Will & Authority' },
+        { id: 'property_deed', label: 'Deeds & Surveys' },
+        { id: 'valuation_tax', label: 'Valuations, PINs & Tax' },
+        { id: 'vital_id', label: 'Vital Records & IDs' },
+        { id: 'financial', label: 'Financial & Insurance' },
+        { id: 'apostille_court', label: 'Apostilles & Court Grants' }
+      ];
+      const docs = state.documents.filter(d => vaultCategoryFilter === 'all' || d.category === vaultCategoryFilter);
+      const missingCount = state.documents.filter(d => d.digitalStatus === 'missing').length;
+
+      return `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-semibold">Local Encrypted Document Vault</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Attach real scanned PDFs/images locally inside your browser's IndexedDB (AES-256-GCM encrypted when locked). Never leaves your device.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs px-2.5 py-1 rounded ${missingCount ? 'soft-badge-warning' : 'soft-badge-success'}">${missingCount} scan(s) missing</span>
+              <button onclick="openDocModal()" class="px-3.5 py-2 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">+ Add Document</button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+            ${cats.map(c => `
+              <button onclick="setVaultFilter('${c.id}')" class="whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer transition ${vaultCategoryFilter === c.id ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]'}">${c.label}</button>
+            `).join('')}
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${docs.length === 0 ? `<div class="col-span-full p-6 text-center text-xs text-[var(--muted-foreground)] border border-dashed border-[var(--border)] rounded-lg">No documents in this category yet.</div>` : docs.map(d => {
+              const prop = d.linkedPropertyId ? state.properties.find(p => p.id === d.linkedPropertyId) : null;
+              const statusBadge = d.digitalStatus === 'missing'
+                ? '<span class="px-2 py-0.5 rounded soft-badge-error">Scan Missing</span>'
+                : '<span class="px-2 py-0.5 rounded soft-badge-success">Digital Copy On Device</span>';
+              const apLabel = {
+                not_required: '',
+                needs_notary: 'Needs CA Notary',
+                sent_for_apostille: 'Sent for Apostille',
+                couriered: 'Couriered to T&T',
+                received_in_tt: 'Received in T&T'
+              }[d.apostilleStatus || 'not_required'];
+              return `
+                <div class="p-4 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-2.5">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="space-y-0.5 min-w-0">
+                      <div class="text-sm font-semibold truncate">${esc(d.title)}</div>
+                      <div class="text-xs text-[var(--muted-foreground)]">${prop ? 'Property: ' + esc(prop.name) : esc((cats.find(c => c.id === d.category) || {}).label || d.category)}</div>
+                    </div>
+                    ${statusBadge}
+                  </div>
+                  <div class="text-xs space-y-1">
+                    <div><span class="text-[var(--muted-foreground)]">Physical Original:</span> ${esc(d.physicalOriginalLocation || 'Not logged')}</div>
+                    ${d.expiryDate ? `<div><span class="text-[var(--muted-foreground)]">Expiry:</span> <span class="font-mono">${esc(d.expiryDate)}</span></div>` : ''}
+                    ${apLabel ? `<div><span class="text-[var(--muted-foreground)]">Cross-Border Transit:</span> <span class="px-2 py-0.5 rounded soft-badge-primary">${esc(apLabel)}</span></div>` : ''}
+                    ${d.attachedFileName ? `<div class="text-[var(--success)]">File attached: <span class="font-mono">${esc(d.attachedFileName)}</span></div>` : ''}
+                    ${d.notes ? `<div class="text-[var(--muted-foreground)]">${esc(d.notes)}</div>` : ''}
+                  </div>
+                  <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--card-border)] text-xs">
+                    <div class="flex items-center gap-2">
+                      <label class="text-[var(--link)] hover:underline cursor-pointer">
+                        ${d.attachedFileName ? 'Replace Scan' : 'Attach Local File'}
+                        <input type="file" class="hidden" onchange="handleAttachFile('${d.id}', this)" />
+                      </label>
+                      ${d.attachedFileName ? `<button onclick="downloadAttachedFile('${d.id}')" class="text-[var(--primary)] hover:underline cursor-pointer">Open / Download</button>` : ''}
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <button onclick="openDocModal('${d.id}')" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Edit</button>
+                      <button onclick="deleteDoc('${d.id}')" class="text-[var(--error)] hover:underline cursor-pointer">Delete</button>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderLedgerTab() {
+      const fx = Number(state.profile.fxRateTtdToCad) || 0.205;
+      const toCad = (e) => e.currency === 'CAD' ? Number(e.amount) : Number(e.amount) * (Number(e.fxRateToCad) || fx);
+      const reimbursableCad = state.ledger.filter(e => e.taxClassification === 'reimbursable_executor_expense').reduce((s, e) => s + toCad(e), 0);
+      const incomeCad = state.ledger.filter(e => e.taxClassification === 'post_death_income').reduce((s, e) => s + toCad(e), 0);
+      const capitalCad = state.ledger.filter(e => e.taxClassification === 'estate_capital').reduce((s, e) => s + toCad(e), 0);
+
+      return `
+        <!-- LEDGER SUMMARY & FX -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+            <div class="text-xs text-[var(--muted-foreground)]">Executor Reimbursable</div>
+            <div class="text-lg font-semibold tabular-nums mt-1">${fmtCad(reimbursableCad)}</div>
+            <div class="text-xs text-[var(--muted-foreground)]">Travel, legal, searches, couriers</div>
+          </div>
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+            <div class="text-xs text-[var(--muted-foreground)]">Post-Death Income (Taxable)</div>
+            <div class="text-lg font-semibold tabular-nums mt-1">${fmtCad(incomeCad)}</div>
+            <div class="text-xs text-[var(--muted-foreground)]">Rent / dividends — BIR &amp; CRA</div>
+          </div>
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+            <div class="text-xs text-[var(--muted-foreground)]">Estate Capital Movements</div>
+            <div class="text-lg font-semibold tabular-nums mt-1">${fmtCad(capitalCad)}</div>
+            <div class="text-xs text-[var(--muted-foreground)]">Kept separate from income</div>
+          </div>
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col justify-between">
+            <label for="fx-input" class="text-xs text-[var(--muted-foreground)]">Reference FX (1 TTD → CAD)</label>
+            <div class="flex items-center gap-2 mt-1">
+              <input id="fx-input" type="number" step="0.001" value="${fx}" onchange="updateFxRate(this.value)" class="w-24 px-2.5 py-1 text-sm font-mono rounded bg-[var(--background)] border border-[var(--border)]" />
+              <span class="text-xs text-[var(--muted-foreground)]">CA$</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- DUAL-CURRENCY LEDGER TABLE -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-semibold">TTD / CAD Estate Accounting Ledger</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Separates estate capital, post-death income, and out-of-pocket executor expenses for reimbursement.</p>
+            </div>
+            <button onclick="openLedgerModal()" class="px-3.5 py-2 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">+ Log Entry</button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                  <th class="py-2 pr-3 font-medium">Date</th>
+                  <th class="py-2 pr-3 font-medium">Description</th>
+                  <th class="py-2 pr-3 font-medium">Classification</th>
+                  <th class="py-2 pr-3 font-medium text-right">Original</th>
+                  <th class="py-2 pr-3 font-medium text-right">CAD Equiv.</th>
+                  <th class="py-2 text-right font-medium">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--card-border)]">
+                ${state.ledger.length === 0 ? `<tr><td colspan="6" class="py-4 text-center text-[var(--muted-foreground)]">No ledger entries logged yet.</td></tr>` : state.ledger.map(e => `
+                  <tr>
+                    <td class="py-2.5 pr-3 font-mono">${esc(e.date)}</td>
+                    <td class="py-2.5 pr-3 font-medium">${esc(e.description)}</td>
+                    <td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded soft-badge-neutral">${esc(e.taxClassification.replace(/_/g, ' '))}</span></td>
+                    <td class="py-2.5 pr-3 text-right font-mono tabular-nums">${e.currency === 'TTD' ? fmtTtd(e.amount) : fmtCad(e.amount)}</td>
+                    <td class="py-2.5 pr-3 text-right font-mono tabular-nums">${fmtCad(toCad(e))}</td>
+                    <td class="py-2.5 text-right"><button onclick="deleteLedgerEntry('${e.id}')" class="text-[var(--error)] hover:underline cursor-pointer">Delete</button></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- T&T AGENCY & APOSTILLE HANDOFF TRACKER -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold">Trinidad &amp; Tobago Agency &amp; Courier Handoff Tracker</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">Track filing reference numbers, apostilles, and courier tracking across local T&amp;T institutions.</p>
+            </div>
+            <button onclick="openAgencyModal()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer">+ Add Agency Track</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${state.agencies.map(ag => `
+              <div class="p-3.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-1.5 text-xs">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="font-semibold text-sm">${esc(ag.agency)}</div>
+                  <select onchange="updateAgencyStatus('${ag.id}', this.value)" class="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-xs cursor-pointer">
+                    <option value="not_started" ${ag.status === 'not_started' ? 'selected' : ''}>Not Started</option>
+                    <option value="in_progress" ${ag.status === 'in_progress' ? 'selected' : ''}>In Progress</option>
+                    <option value="waiting" ${ag.status === 'waiting' ? 'selected' : ''}>Waiting on Agency</option>
+                    <option value="complete" ${ag.status === 'complete' ? 'selected' : ''}>Complete</option>
+                  </select>
+                </div>
+                <div><span class="text-[var(--muted-foreground)]">Purpose:</span> ${esc(ag.purpose)}</div>
+                <div><span class="text-[var(--muted-foreground)]">Ref / Courier #:</span> <span class="font-mono">${esc(ag.reference || '—')} ${ag.courierTracking ? '· ' + esc(ag.courierTracking) : ''}</span></div>
+                ${ag.notes ? `<div class="text-[var(--muted-foreground)]">${esc(ag.notes)}</div>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderPrintBinder() {
+      const fx = Number(state.profile.fxRateTtdToCad) || 0.205;
+      const first72 = state.tasks.filter(t => t.phase === 'first_72h');
+      document.getElementById('print-binder').innerHTML = `
+        <div class="border-b pb-3">
+          <h1 class="text-xl font-bold">Trinidad &amp; Tobago Emergency Travel Binder</h1>
+          <p class="text-xs">Estate of ${esc(state.profile.testatorName)} · Executor: ${esc(state.profile.executorName)} (${esc(state.profile.executorCitizenships)}) · Printed ${new Date().toLocaleDateString()}</p>
+        </div>
+        <div>
+          <h2 class="font-bold text-base mb-1">1. Original Will &amp; Key Contacts</h2>
+          <p><strong>Original Will Location:</strong> ${esc(state.profile.willLocation || 'Not recorded')}</p>
+          <p><strong>Executor T&amp;T Passport Expiry:</strong> ${esc(state.profile.ttPassportExpiry || 'Not recorded')}</p>
+          <ul class="list-disc pl-5 mt-2 space-y-1">
+            ${(state.profile.contacts || []).map(c => `<li><strong>${esc(c.role)}:</strong> ${esc(c.name || 'TBD')} (${esc(c.phone || 'No phone')}) — ${esc(c.notes || '')}</li>`).join('')}
+          </ul>
+        </div>
+        <div>
+          <h2 class="font-bold text-base mb-1">2. First 72 Hours &amp; Arrival Checklist</h2>
+          <ul class="list-disc pl-5 space-y-1">
+            ${first72.map(t => `<li>[${t.status === 'done' ? 'x' : ' '}] <strong>${esc(t.title)}</strong> (${esc(t.agency)}) — ${esc(t.notes)}</li>`).join('')}
+          </ul>
+        </div>
+        <div>
+          <h2 class="font-bold text-base mb-1">3. Trinidad &amp; Tobago Properties (${state.properties.length})</h2>
+          <ul class="list-disc pl-5 space-y-1">
+            ${state.properties.map(p => `<li><strong>${esc(p.name)}</strong> (${esc(p.island)}) — ${esc(p.address)} | Deed/Folio: ${esc(p.deedOrFolioNumber || 'Missing')} | Original Deed: ${esc(p.originalDeedLocation || 'Unknown')} | PIN: ${esc(p.valuationPin || 'Missing')} | Est: ${fmtTtd(p.estimatedValueTtd)} (${fmtCad((Number(p.estimatedValueTtd)||0)*fx)})</li>`).join('')}
+          </ul>
+        </div>
+        <div>
+          <h2 class="font-bold text-base mb-1">4. Heir Directory (${state.heirs.length})</h2>
+          <ul class="list-disc pl-5 space-y-1">
+            ${state.heirs.map(h => `<li><strong>${esc(h.fullLegalName)}</strong> (${esc(h.relationship)}, ${esc(h.countryOfResidence)}, Citizenship: ${esc(h.citizenship)}) — ${esc(h.phone || '')} ${esc(h.email || '')}</li>`).join('')}
+          </ul>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      renderHeader();
+      const root = document.getElementById('tab-content');
+      if (activeTab === 'readiness') root.innerHTML = renderReadinessTab();
+      else if (activeTab === 'playbook') root.innerHTML = renderPlaybookTab();
+      else if (activeTab === 'properties') root.innerHTML = renderPropertiesTab();
+      else if (activeTab === 'heirs') root.innerHTML = renderHeirsTab();
+      else if (activeTab === 'vault') root.innerHTML = renderVaultTab();
+      else if (activeTab === 'ledger') root.innerHTML = renderLedgerTab();
+      renderPrintBinder();
+    }
+
+    // =========================================================================
+    // 6. MODAL HELPERS & CRUD ACTIONS
+    // =========================================================================
+    function openModal(title, subtitle, bodyHtml) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-subtitle').textContent = subtitle || '';
+      document.getElementById('modal-body').innerHTML = bodyHtml;
+      document.getElementById('modal-root').classList.remove('hidden');
+    }
+    function closeModal() {
+      document.getElementById('modal-root').classList.add('hidden');
+    }
+
+    window.switchTab = (tab) => { activeTab = tab; renderAll(); };
+    window.setPlaybookFilter = (f) => { activePlaybookFilter = f; renderAll(); };
+    window.updateHeirSearch = (v) => { heirSearch = v; renderAll(); const el = document.getElementById('heir-search-input'); if (el) { el.focus(); el.setSelectionRange(v.length, v.length); } };
+    window.updateHeirCitizenFilter = (v) => { heirCitizenFilter = v; renderAll(); };
+    window.setVaultFilter = (v) => { vaultCategoryFilter = v; renderAll(); };
+
+    window.toggleTask = async (id) => {
+      const t = state.tasks.find(x => x.id === id);
+      if (t) t.status = t.status === 'done' ? 'todo' : 'done';
+      await persistState(); renderAll();
+    };
+    window.deleteTask = async (id) => {
+      state.tasks = state.tasks.filter(x => x.id !== id);
+      await persistState(); renderAll();
+    };
+    window.deleteContact = async (id) => {
+      state.profile.contacts = (state.profile.contacts || []).filter(c => c.id !== id);
+      await persistState(); renderAll();
+    };
+    window.deleteProperty = async (id) => {
+      state.properties = state.properties.filter(p => p.id !== id);
+      state.bequests = state.bequests.filter(b => !(b.assetType === 'property' && b.assetId === id));
+      await persistState(); renderAll(); showToast('Property removed');
+    };
+    window.deleteAsset = async (id) => {
+      state.assets = state.assets.filter(a => a.id !== id);
+      await persistState(); renderAll();
+    };
+    window.deleteHeir = async (id) => {
+      state.heirs = state.heirs.filter(h => h.id !== id);
+      state.bequests = state.bequests.filter(b => b.heirId !== id);
+      await persistState(); renderAll(); showToast('Heir removed');
+    };
+    window.toggleHeirVerified = async (id) => {
+      const h = state.heirs.find(x => x.id === id);
+      if (h) h.idVerified = !h.idVerified;
+      await persistState(); renderAll();
+    };
+    window.deleteBequest = async (id) => {
+      state.bequests = state.bequests.filter(b => b.id !== id);
+      await persistState(); renderAll();
+    };
+    window.deleteDoc = async (id) => {
+      state.documents = state.documents.filter(d => d.id !== id);
+      await persistState(); renderAll();
+    };
+    window.deleteLedgerEntry = async (id) => {
+      state.ledger = state.ledger.filter(e => e.id !== id);
+      await persistState(); renderAll();
+    };
+    window.updateFxRate = async (val) => {
+      const n = parseFloat(val);
+      if (n > 0) { state.profile.fxRateTtdToCad = n; await persistState(); renderAll(); showToast('Updated TTD → CAD rate'); }
+    };
+    window.updateAgencyStatus = async (id, val) => {
+      const a = state.agencies.find(x => x.id === id);
+      if (a) a.status = val;
+      await persistState(); renderAll();
+    };
+
+    // File attachments in IndexedDB
+    window.handleAttachFile = async (docId, inputEl) => {
+      const file = inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const buf = await file.arrayBuffer();
+      await FileVaultDB.putFile(docId, file.name, file.type || 'application/octet-stream', buf, isEncryptedMode ? vaultPassphrase : null);
+      const doc = state.documents.find(d => d.id === docId);
+      if (doc) {
+        doc.digitalStatus = 'scanned_local';
+        doc.attachedFileName = file.name;
+      }
+      await persistState();
+      renderAll();
+      showToast(isEncryptedMode ? `Encrypted & saved "${file.name}" locally` : `Saved "${file.name}" locally in browser`);
+    };
+
+    window.downloadAttachedFile = async (docId) => {
+      try {
+        const file = await FileVaultDB.getFile(docId, isEncryptedMode ? vaultPassphrase : null);
+        if (!file) return showToast('Attachment not found in browser storage');
+        const blob = new Blob([file.buffer], { type: file.mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = file.fileName; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      } catch (err) {
+        showToast('Could not decrypt file: ' + err.message);
+      }
+    };
+
+    // MODAL FORMS
+    window.openProfileModal = () => {
+      const p = state.profile;
+      openModal('Edit Estate Profile', 'Core executor, testator, and will location details', `
+        <form id="profile-form" class="space-y-3 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="block">Testator Name<input name="testatorName" value="${esc(p.testatorName)}" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block">Executor Name<input name="executorName" value="${esc(p.executorName)}" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block">Executor Citizenships<input name="executorCitizenships" value="${esc(p.executorCitizenships)}" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block">T&amp;T Passport Expiry<input type="date" name="ttPassportExpiry" value="${esc(p.ttPassportExpiry || '')}" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+          </div>
+          <label class="block">Physical Location of Original Signed Will<input name="willLocation" value="${esc(p.willLocation || '')}" placeholder="e.g., Father's home safe in San Fernando" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-3.5 py-2 rounded-lg border border-[var(--border)] cursor-pointer">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">Save Profile</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('profile-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        state.profile.testatorName = fd.get('testatorName');
+        state.profile.executorName = fd.get('executorName');
+        state.profile.executorCitizenships = fd.get('executorCitizenships');
+        state.profile.ttPassportExpiry = fd.get('ttPassportExpiry');
+        state.profile.willLocation = fd.get('willLocation');
+        await persistState(); closeModal(); renderAll(); showToast('Estate profile updated');
+      };
+    };
+
+    window.openContactModal = () => {
+      openModal('Add Key Contact', 'T&T attorney, surveyor, Canadian CPA, bank manager, or local caretaker', `
+        <form id="contact-form" class="space-y-3 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="block">Role<input name="role" required placeholder="e.g., T&T Probate Attorney-at-Law" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block">Full Name / Firm<input name="name" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block">Phone / WhatsApp<input name="phone" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block">Email<input name="email" type="email" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+          </div>
+          <label class="block">Notes<input name="notes" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-3.5 py-2 rounded-lg border border-[var(--border)] cursor-pointer">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">Save Contact</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('contact-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        state.profile.contacts.push({ id: uid('c'), role: fd.get('role'), name: fd.get('name'), phone: fd.get('phone'), email: fd.get('email'), notes: fd.get('notes') });
+        await persistState(); closeModal(); renderAll(); showToast('Contact added');
+      };
+    };
+
+    window.openTaskModal = () => {
+      openModal('Add Checklist Task', 'Add a custom readiness, travel, probate, or tax item', `
+        <form id="task-form" class="space-y-3 text-xs">
+          <label class="block">Task Title<input name="title" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label class="block">Phase<select name="phase" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <option value="prepare_ahead">1. Prepare Ahead</option>
+              <option value="first_72h">2. First 72 Hours</option>
+              <option value="tt_probate">3. T&amp;T Probate</option>
+              <option value="cross_border_tax">4. Canada / CRA Tax</option>
+            </select></label>
+            <label class="block">Priority<select name="priority" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <option value="critical">Critical</option><option value="high" selected>High</option><option value="normal">Normal</option>
+            </select></label>
+            <label class="block">Agency / Owner<input name="agency" placeholder="e.g., T&T Attorney" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+          </div>
+          <label class="block">Notes<textarea name="notes" rows="2" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]"></textarea></label>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-3.5 py-2 rounded-lg border border-[var(--border)] cursor-pointer">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">Add Task</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('task-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        state.tasks.unshift({ id: uid('t'), title: fd.get('title'), phase: fd.get('phase'), priority: fd.get('priority'), agency: fd.get('agency'), notes: fd.get('notes'), status: 'todo' });
+        await persistState(); closeModal(); renderAll(); showToast('Task added');
+      };
+    };
+
+    window.openPropertyModal = (editId) => {
+      const p = editId ? state.properties.find(x => x.id === editId) : {
+        name: '', address: '', island: 'Trinidad', acreage: 0.25, useType: 'residential',
+        titleType: 'old_law_deed', deedOrFolioNumber: '', originalDeedLocation: '',
+        hasSurveyPlan: false, valuationPin: '', wasaAccount: '', ttecAccount: '',
+        propertyTaxStatus: 'unknown', hasTenants: false, monthlyRentTtd: 0,
+        mortgageBalanceTtd: 0, estimatedValueTtd: 0, dateOfDeathValuationReady: false, notes: ''
+      };
+      openModal(editId ? 'Edit Property' : 'Add Trinidad / Tobago Property', 'Capture deeds, Valuation PIN, occupancy, and estimated value', `
+        <form id="prop-form" class="space-y-3 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="block">Property Nickname<input name="name" value="${esc(p.name)}" required placeholder="e.g., Family Home — Marabella" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block">Island<select name="island" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <option value="Trinidad" ${p.island === 'Trinidad' ? 'selected' : ''}>Trinidad</option>
+              <option value="Tobago" ${p.island === 'Tobago' ? 'selected' : ''}>Tobago (Strict FIA)</option>
+            </select></label>
+            <label class="block sm:col-span-2">Address / Ward<input name="address" value="${esc(p.address)}" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block">Title System<select name="titleType" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <option value="old_law_deed" ${p.titleType === 'old_law_deed' ? 'selected' : ''}>Old Law / Common Law Deed</option>
+              <option value="rpo_certificate" ${p.titleType === 'rpo_certificate' ? 'selected' : ''}>RPO Certificate of Title</option>
+              <option value="leasehold" ${p.titleType === 'leasehold' ? 'selected' : ''}>Leasehold</option>
+              <option value="unknown" ${p.titleType === 'unknown' ? 'selected' : ''}>Unknown</option>
+            </select></label>
+            <label class="block">Property Use<select name="useType" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <option value="residential" ${p.useType === 'residential' ? 'selected' : ''}>Residential</option>
+              <option value="rental" ${p.useType === 'rental' ? 'selected' : ''}>Rental / Income</option>
+              <option value="vacant_land" ${p.useType === 'vacant_land' ? 'selected' : ''}>Vacant / Agricultural Land</option>
+              <option value="commercial" ${p.useType === 'commercial' ? 'selected' : ''}>Commercial</option>
+            </select></label>
+            <label class="block">Deed # or RPO Vol/Folio<input name="deedOrFolioNumber" value="${esc(p.deedOrFolioNumber || '')}" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block">Valuation Division PIN<input name="valuationPin" value="${esc(p.valuationPin || '')}" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block sm:col-span-2">Physical Location of Original Deed<input name="originalDeedLocation" value="${esc(p.originalDeedLocation || '')}" placeholder="e.g., Home safe, Bank safety deposit box, Attorney vault" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block">Acreage (approx.)<input type="number" step="0.01" name="acreage" value="${p.acreage || 0}" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block">Estimated Value (TTD)<input type="number" name="estimatedValueTtd" value="${p.estimatedValueTtd || 0}" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block">Property Tax Status<select name="propertyTaxStatus" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <option value="current" ${p.propertyTaxStatus === 'current' ? 'selected' : ''}>Current</option>
+              <option value="arrears" ${p.propertyTaxStatus === 'arrears' ? 'selected' : ''}>Arrears</option>
+              <option value="unassessed" ${p.propertyTaxStatus === 'unassessed' ? 'selected' : ''}>Unassessed</option>
+              <option value="unknown" ${p.propertyTaxStatus === 'unknown' ? 'selected' : ''}>Unknown</option>
+            </select></label>
+            <label class="block">Monthly Rent (TTD, if tenanted)<input type="number" name="monthlyRentTtd" value="${p.monthlyRentTtd || 0}" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+          </div>
+          <div class="flex flex-wrap gap-4 pt-1">
+            <label class="inline-flex items-center gap-2"><input type="checkbox" name="hasSurveyPlan" ${p.hasSurveyPlan ? 'checked' : ''} class="accent-[var(--primary)]" /> Survey Plan Available</label>
+            <label class="inline-flex items-center gap-2"><input type="checkbox" name="hasTenants" ${p.hasTenants ? 'checked' : ''} class="accent-[var(--primary)]" /> Currently Tenanted</label>
+            <label class="inline-flex items-center gap-2"><input type="checkbox" name="dateOfDeathValuationReady" ${p.dateOfDeathValuationReady ? 'checked' : ''} class="accent-[var(--primary)]" /> Formal Date-of-Death Valuation on File (CRA ACB)</label>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-3.5 py-2 rounded-lg border border-[var(--border)] cursor-pointer">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">Save Property</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('prop-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const obj = {
+          id: editId || uid('p'),
+          name: fd.get('name'),
+          island: fd.get('island'),
+          address: fd.get('address'),
+          titleType: fd.get('titleType'),
+          useType: fd.get('useType'),
+          deedOrFolioNumber: fd.get('deedOrFolioNumber'),
+          valuationPin: fd.get('valuationPin'),
+          originalDeedLocation: fd.get('originalDeedLocation'),
+          acreage: parseFloat(fd.get('acreage')) || 0,
+          estimatedValueTtd: parseFloat(fd.get('estimatedValueTtd')) || 0,
+          propertyTaxStatus: fd.get('propertyTaxStatus'),
+          monthlyRentTtd: parseFloat(fd.get('monthlyRentTtd')) || 0,
+          mortgageBalanceTtd: p.mortgageBalanceTtd || 0,
+          hasSurveyPlan: fd.get('hasSurveyPlan') === 'on',
+          hasTenants: fd.get('hasTenants') === 'on',
+          dateOfDeathValuationReady: fd.get('dateOfDeathValuationReady') === 'on',
+          assentStatus: p.assentStatus || 'pre_need',
+          notes: p.notes || ''
+        };
+        if (editId) {
+          const idx = state.properties.findIndex(x => x.id === editId);
+          state.properties[idx] = obj;
+        } else {
+          state.properties.push(obj);
+        }
+        await persistState(); closeModal(); renderAll(); showToast('Property saved');
+      };
+    };
+
+    window.openAssetModal = () => {
+      openModal('Add Financial or Personal Asset', 'Banks, credit unions, UTC, life insurance, vehicles, or foreign accounts', `
+        <form id="asset-form" class="space-y-3 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="block">Asset Name<input name="name" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block">Category<input name="category" required placeholder="Bank Account, Investment, Vehicle..." class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block">Institution<input name="institution" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block">Estimated Value (TTD)<input type="number" name="estimatedValueTtd" value="0" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block">Jurisdiction<select name="jurisdiction" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <option value="Trinidad & Tobago">Trinidad &amp; Tobago</option>
+              <option value="Outside T&T">Outside T&amp;T (Canada / US / UK)</option>
+            </select></label>
+            <label class="block">Probate Scope<select name="probateStatus" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <option value="form22_probate">T&amp;T Form 22 Probate Asset</option>
+              <option value="direct_beneficiary">Direct Beneficiary (Bypasses Probate)</option>
+              <option value="foreign_separate">Foreign Asset (Excluded from Form 22)</option>
+            </select></label>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-3.5 py-2 rounded-lg border border-[var(--border)] cursor-pointer">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">Save Asset</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('asset-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        state.assets.push({
+          id: uid('a'), name: fd.get('name'), category: fd.get('category'),
+          institution: fd.get('institution'), jurisdiction: fd.get('jurisdiction'),
+          probateStatus: fd.get('probateStatus'), estimatedValueTtd: parseFloat(fd.get('estimatedValueTtd')) || 0
+        });
+        await persistState(); closeModal(); renderAll(); showToast('Asset added');
+      };
+    };
+
+    window.openHeirModal = (editId) => {
+      const h = editId ? state.heirs.find(x => x.id === editId) : {
+        fullLegalName: '', relationship: '', countryOfResidence: 'Trinidad & Tobago',
+        citizenship: 'TT', phone: '', email: '', prefersWhatsApp: true, idVerified: false, notes: ''
+      };
+      openModal(editId ? 'Edit Heir' : 'Add Heir to Directory', 'Citizenship and country of residence drive automated FIA and CRA checks', `
+        <form id="heir-form" class="space-y-3 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="block">Full Legal Name<input name="fullLegalName" value="${esc(h.fullLegalName)}" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block">Relationship<input name="relationship" value="${esc(h.relationship)}" required placeholder="Daughter, Son, Grandchild..." class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block">Country of Residence<input name="countryOfResidence" value="${esc(h.countryOfResidence)}" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block">Citizenship (for T&amp;T FIA)<select name="citizenship" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <option value="TT" ${h.citizenship === 'TT' ? 'selected' : ''}>Trinidad &amp; Tobago Citizen (Exempt)</option>
+              <option value="CARICOM" ${h.citizenship === 'CARICOM' ? 'selected' : ''}>CARICOM National</option>
+              <option value="Foreign" ${h.citizenship === 'Foreign' ? 'selected' : ''}>Foreign National (FIA Rules Apply)</option>
+            </select></label>
+            <label class="block">Phone / WhatsApp<input name="phone" value="${esc(h.phone || '')}" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block">Email<input name="email" type="email" value="${esc(h.email || '')}" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+          </div>
+          <div class="flex flex-wrap gap-4 pt-1">
+            <label class="inline-flex items-center gap-2"><input type="checkbox" name="prefersWhatsApp" ${h.prefersWhatsApp ? 'checked' : ''} class="accent-[var(--primary)]" /> Prefers WhatsApp</label>
+            <label class="inline-flex items-center gap-2"><input type="checkbox" name="idVerified" ${h.idVerified ? 'checked' : ''} class="accent-[var(--primary)]" /> Legal Name / ID Verified</label>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-3.5 py-2 rounded-lg border border-[var(--border)] cursor-pointer">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">Save Heir</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('heir-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const obj = {
+          id: editId || uid('h'),
+          fullLegalName: fd.get('fullLegalName'),
+          relationship: fd.get('relationship'),
+          countryOfResidence: fd.get('countryOfResidence'),
+          citizenship: fd.get('citizenship'),
+          phone: fd.get('phone'),
+          email: fd.get('email'),
+          prefersWhatsApp: fd.get('prefersWhatsApp') === 'on',
+          idVerified: fd.get('idVerified') === 'on',
+          notes: h.notes || ''
+        };
+        if (editId) {
+          const idx = state.heirs.findIndex(x => x.id === editId);
+          state.heirs[idx] = obj;
+        } else {
+          state.heirs.push(obj);
+        }
+        await persistState(); closeModal(); renderAll(); showToast('Heir saved');
+      };
+    };
+
+    window.openBequestModal = () => {
+      if (state.heirs.length === 0) return showToast('Add at least one heir first');
+      openModal('Map Heir to Property or Residue', 'Connect an heir to a specific property or share of the estate', `
+        <form id="bequest-form" class="space-y-3 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="block">Heir<select name="heirId" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              ${state.heirs.map(h => `<option value="${h.id}">${esc(h.fullLegalName)} (${esc(h.citizenship)})</option>`).join('')}
+            </select></label>
+            <label class="block">Property / Residue<select name="target" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              ${state.properties.map(p => `<option value="property:${p.id}">${esc(p.name)} (${esc(p.island)})</option>`).join('')}
+              <option value="residue:">General Estate Residue</option>
+            </select></label>
+            <label class="block">Share Percentage (%)<input type="number" min="1" max="100" name="sharePercent" value="100" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block">Notes / Conditions<input name="conditions" placeholder="e.g., Life interest or equal split" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-3.5 py-2 rounded-lg border border-[var(--border)] cursor-pointer">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">Save Mapping</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('bequest-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const [assetType, assetId] = String(fd.get('target')).split(':');
+        state.bequests.push({
+          id: uid('b'), assetType, assetId: assetId || '',
+          heirId: fd.get('heirId'), sharePercent: parseFloat(fd.get('sharePercent')) || 100,
+          conditions: fd.get('conditions'), status: 'planned'
+        });
+        await persistState(); closeModal(); renderAll(); showToast('Bequest mapped');
+      };
+    };
+
+    window.openDocModal = (editId) => {
+      const d = editId ? state.documents.find(x => x.id === editId) : {
+        title: '', category: 'property_deed', linkedPropertyId: '', physicalOriginalLocation: '',
+        digitalStatus: 'missing', expiryDate: '', apostilleStatus: 'not_required', notes: ''
+      };
+      openModal(editId ? 'Edit Document Record' : 'Add Document to Vault', 'Track both physical original location and local encrypted scan', `
+        <form id="doc-form" class="space-y-3 text-xs">
+          <label class="block">Document Title<input name="title" value="${esc(d.title)}" required placeholder="e.g., Survey Plan — Princes Town" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="block">Category<select name="category" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <option value="will" ${d.category === 'will' ? 'selected' : ''}>Will &amp; Authority</option>
+              <option value="property_deed" ${d.category === 'property_deed' ? 'selected' : ''}>Property Deeds &amp; Surveys</option>
+              <option value="valuation_tax" ${d.category === 'valuation_tax' ? 'selected' : ''}>Valuations, PINs &amp; Tax</option>
+              <option value="vital_id" ${d.category === 'vital_id' ? 'selected' : ''}>Vital Records &amp; IDs</option>
+              <option value="financial" ${d.category === 'financial' ? 'selected' : ''}>Financial &amp; Insurance</option>
+              <option value="apostille_court" ${d.category === 'apostille_court' ? 'selected' : ''}>Apostilles &amp; Court Grants</option>
+            </select></label>
+            <label class="block">Linked Property (Optional)<select name="linkedPropertyId" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <option value="">None</option>
+              ${state.properties.map(p => `<option value="${p.id}" ${d.linkedPropertyId === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
+            </select></label>
+            <label class="block">Apostille / Transit Status<select name="apostilleStatus" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <option value="not_required" ${d.apostilleStatus === 'not_required' ? 'selected' : ''}>Not Required</option>
+              <option value="needs_notary" ${d.apostilleStatus === 'needs_notary' ? 'selected' : ''}>Needs Canadian Notary</option>
+              <option value="sent_for_apostille" ${d.apostilleStatus === 'sent_for_apostille' ? 'selected' : ''}>Sent for Canadian Apostille</option>
+              <option value="couriered" ${d.apostilleStatus === 'couriered' ? 'selected' : ''}>Couriered to T&amp;T</option>
+              <option value="received_in_tt" ${d.apostilleStatus === 'received_in_tt' ? 'selected' : ''}>Received by T&amp;T Attorney</option>
+            </select></label>
+            <label class="block">Expiry Date (if passport/ID)<input type="date" name="expiryDate" value="${esc(d.expiryDate || '')}" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+          </div>
+          <label class="block">Physical Original Location<input name="physicalOriginalLocation" value="${esc(d.physicalOriginalLocation || '')}" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+          <label class="block">Notes<input name="notes" value="${esc(d.notes || '')}" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-3.5 py-2 rounded-lg border border-[var(--border)] cursor-pointer">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">Save Document</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('doc-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const obj = {
+          ...d,
+          id: editId || uid('d'),
+          title: fd.get('title'),
+          category: fd.get('category'),
+          linkedPropertyId: fd.get('linkedPropertyId'),
+          apostilleStatus: fd.get('apostilleStatus'),
+          expiryDate: fd.get('expiryDate'),
+          physicalOriginalLocation: fd.get('physicalOriginalLocation'),
+          notes: fd.get('notes')
+        };
+        if (editId) {
+          const idx = state.documents.findIndex(x => x.id === editId);
+          state.documents[idx] = obj;
+        } else {
+          state.documents.push(obj);
+        }
+        await persistState(); closeModal(); renderAll(); showToast('Document record saved');
+      };
+    };
+
+    window.openLedgerModal = () => {
+      openModal('Log Estate Accounting Entry', 'Track TTD or CAD inflows, expenses, and executor reimbursements', `
+        <form id="ledger-form" class="space-y-3 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="block">Date<input type="date" name="date" value="${new Date().toISOString().slice(0, 10)}" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block">Classification<select name="taxClassification" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <option value="reimbursable_executor_expense">Reimbursable Executor Expense</option>
+              <option value="post_death_income">Post-Death Income (Rent/Dividends)</option>
+              <option value="estate_capital">Estate Capital Movement</option>
+            </select></label>
+            <label class="block">Currency<select name="currency" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <option value="TTD">TTD (Trinidad &amp; Tobago Dollars)</option>
+              <option value="CAD">CAD (Canadian Dollars)</option>
+            </select></label>
+            <label class="block">Amount<input type="number" step="0.01" name="amount" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+          </div>
+          <label class="block">Description<input name="description" required placeholder="e.g., Chartered valuation fee for Marabella residence" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-3.5 py-2 rounded-lg border border-[var(--border)] cursor-pointer">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">Log Entry</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('ledger-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        state.ledger.unshift({
+          id: uid('l'), date: fd.get('date'), taxClassification: fd.get('taxClassification'),
+          currency: fd.get('currency'), amount: parseFloat(fd.get('amount')) || 0,
+          fxRateToCad: state.profile.fxRateTtdToCad || 0.205, description: fd.get('description')
+        });
+        await persistState(); closeModal(); renderAll(); showToast('Ledger entry logged');
+      };
+    };
+
+    window.openAgencyModal = () => {
+      openModal('Add Agency or Courier Track', 'Track a local T&T institution, bank, or courier shipment', `
+        <form id="agency-form" class="space-y-3 text-xs">
+          <label class="block">Agency / Institution<input name="agency" required placeholder="e.g., WASA San Fernando / DHL Courier" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="block">Purpose<input name="purpose" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block">Reference / Tracking #<input name="reference" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+          </div>
+          <label class="block">Notes<input name="notes" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-3.5 py-2 rounded-lg border border-[var(--border)] cursor-pointer">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">Save</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('agency-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        state.agencies.push({ id: uid('ag'), agency: fd.get('agency'), purpose: fd.get('purpose'), reference: fd.get('reference'), status: 'in_progress', notes: fd.get('notes') });
+        await persistState(); closeModal(); renderAll(); showToast('Agency track added');
+      };
+    };
+
+    // =========================================================================
+    // 7. LOCAL ENCRYPTION & BACKUP MODAL
+    // =========================================================================
+    function openSecurityModal() {
+      openModal('Local Browser Encryption & Backups', 'AES-256-GCM + PBKDF2 (200,000 iterations) — your estate data never leaves this device', `
+        <div class="space-y-4 text-xs">
+          <div class="p-3.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-semibold text-sm">1. Browser Vault Passphrase</span>
+              <span class="px-2 py-0.5 rounded ${isEncryptedMode ? 'soft-badge-success' : 'soft-badge-warning'}">${isEncryptedMode ? 'Active (AES-256-GCM)' : 'Not Locked Yet'}</span>
+            </div>
+            <p class="text-[var(--muted-foreground)]">Setting a passphrase encrypts all estate records and attached document files stored in this browser. Remember your passphrase—there is no cloud recovery.</p>
+            <form id="set-pass-form" class="flex flex-col sm:flex-row gap-2">
+              <input name="pass" type="password" required minlength="6" placeholder="${isEncryptedMode ? 'New passphrase (min 6 chars)' : 'Create vault passphrase (min 6 chars)'}" class="flex-1 px-3 py-2 rounded-lg bg-[var(--card)] border border-[var(--border)]" />
+              <button type="submit" class="px-3.5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">${isEncryptedMode ? 'Update Passphrase' : 'Enable AES-256 Encryption'}</button>
+            </form>
+            ${isEncryptedMode ? `
+              <div class="pt-1 flex gap-2">
+                <button id="lock-now-btn" type="button" class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] font-medium cursor-pointer">Lock Vault Now</button>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="p-3.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-2.5">
+            <div class="font-semibold text-sm">2. Encrypted Backup File (.ttvault)</div>
+            <p class="text-[var(--muted-foreground)]">Export a password-encrypted backup file to move between devices or keep an offline copy on a USB drive.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button id="export-enc-btn" type="button" class="px-3.5 py-2 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] font-medium cursor-pointer">Export Encrypted .ttvault</button>
+              <label class="px-3.5 py-2 rounded-lg bg-[var(--card)] border border-[var(--border)] text-center font-medium cursor-pointer hover:opacity-90">
+                Import Encrypted .ttvault
+                <input id="import-enc-input" type="file" accept=".ttvault,.json" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-semibold text-sm">3. Pilot Data Controls</div>
+              <div class="text-[var(--muted-foreground)]">Switch between the demo estate and a clean blank workspace.</div>
+            </div>
+            <div class="flex gap-2">
+              <button id="reload-sample-btn" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] cursor-pointer">Load Sample Estate</button>
+              <button id="clear-blank-btn" type="button" class="px-3 py-1.5 rounded-lg soft-badge-error cursor-pointer">Reset Blank</button>
+            </div>
+          </div>
+        </div>
+      `);
+
+      document.getElementById('set-pass-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const newPass = new FormData(e.target).get('pass');
+        const oldPass = isEncryptedMode ? vaultPassphrase : null;
+        await FileVaultDB.reencryptAll(oldPass, newPass);
+        vaultPassphrase = newPass;
+        isEncryptedMode = true;
+        await persistState();
+        closeModal(); renderAll();
+        showToast('AES-256-GCM encryption enabled for all local data & files');
+      };
+
+      const lockBtn = document.getElementById('lock-now-btn');
+      if (lockBtn) {
+        lockBtn.onclick = () => {
+          vaultPassphrase = null;
+          state = null;
+          closeModal();
+          document.getElementById('app-shell').classList.add('hidden');
+          document.getElementById('lock-screen').classList.remove('hidden');
+          document.getElementById('unlock-passphrase').value = '';
+          document.getElementById('unlock-passphrase').focus();
+        };
+      }
+
+      document.getElementById('export-enc-btn').onclick = async () => {
+        const pass = vaultPassphrase || prompt('Enter a passphrase to encrypt this .ttvault backup file:');
+        if (!pass || pass.length < 4) return showToast('Backup cancelled (passphrase required)');
+        const cipher = await CryptoEngine.encryptString(JSON.stringify(state), pass);
+        const blob = new Blob([cipher], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `trincan-estate-backup-${new Date().toISOString().slice(0, 10)}.ttvault`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        showToast('Encrypted .ttvault backup downloaded');
+      };
+
+      document.getElementById('import-enc-input').onchange = async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const text = await file.text();
+        const pass = prompt('Enter the passphrase used to encrypt this .ttvault backup:');
+        if (!pass) return;
+        try {
+          const plain = await CryptoEngine.decryptString(text, pass);
+          state = JSON.parse(plain);
+          await persistState();
+          closeModal(); renderAll();
+          showToast('Encrypted backup decrypted & restored');
+        } catch {
+          showToast('Incorrect passphrase or invalid .ttvault file');
+        }
+      };
+
+      document.getElementById('reload-sample-btn').onclick = async () => {
+        state = createSampleState();
+        await persistState(); closeModal(); renderAll(); showToast('Sample estate loaded');
+      };
+      document.getElementById('clear-blank-btn').onclick = async () => {
+        state = createBlankState();
+        await FileVaultDB.clearAll();
+        await persistState(); closeModal(); renderAll(); showToast('Reset to clean blank estate');
+      };
+    }
+
+    // =========================================================================
+    // 8. GLOBAL EVENT WIRING
+    // =========================================================================
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => { activeTab = btn.dataset.tab; renderAll(); });
+    });
+    document.getElementById('mode-prepare-btn').addEventListener('click', async () => {
+      state.profile.mode = 'prepare_ahead';
+      activePlaybookFilter = 'prepare_ahead';
+      await persistState(); renderAll();
+    });
+    document.getElementById('mode-active-btn').addEventListener('click', async () => {
+      state.profile.mode = 'active_admin';
+      activePlaybookFilter = 'first_72h';
+      await persistState(); renderAll();
+    });
+    document.getElementById('open-security-btn').addEventListener('click', openSecurityModal);
+    document.getElementById('encryption-pill').addEventListener('click', openSecurityModal);
+    document.getElementById('print-binder-btn').addEventListener('click', () => { renderPrintBinder(); window.print(); });
+    document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+    document.getElementById('modal-root').addEventListener('click', (e) => { if (e.target.id === 'modal-root') closeModal(); });
+
+    document.getElementById('start-fresh-btn').addEventListener('click', async () => {
+      state = createBlankState();
+      await FileVaultDB.clearAll();
+      await persistState(); renderAll(); showToast('Started fresh blank estate');
+    });
+    document.getElementById('dismiss-sample-btn').addEventListener('click', async () => {
+      state.isSample = false;
+      await persistState(); renderAll();
+    });
+
+    document.getElementById('unlock-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pass = document.getElementById('unlock-passphrase').value;
+      const errEl = document.getElementById('unlock-error');
+      errEl.classList.add('hidden');
+      try {
+        const cipher = localStorage.getItem(STORAGE_KEY_ENC);
+        const plain = await CryptoEngine.decryptString(cipher, pass);
+        state = JSON.parse(plain);
+        vaultPassphrase = pass;
+        isEncryptedMode = true;
+        document.getElementById('lock-screen').classList.add('hidden');
+        document.getElementById('app-shell').classList.remove('hidden');
+        renderAll();
+      } catch {
+        errEl.textContent = 'Incorrect passphrase. Please try again.';
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('reset-locked-vault-btn').addEventListener('click', async () => {
+      if (!confirm('Erase all locally encrypted estate records in this browser and reset to the sample pilot?')) return;
+      localStorage.removeItem(STORAGE_KEY_ENC);
+      localStorage.removeItem(STORAGE_KEY_PLAIN);
+      await FileVaultDB.clearAll();
+      isEncryptedMode = false;
+      vaultPassphrase = null;
+      state = createSampleState();
+      await persistState();
+      document.getElementById('lock-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      renderAll();
+    });
+
+    bootstrap();
+  </script>
+</body>
+</html>

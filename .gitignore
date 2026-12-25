@@ -1,0 +1,14 @@
+# Never commit encrypted estate backups, keys, or personal scans
+*.ttvault
+*.pdf
+*.jpg
+*.jpeg
+*.png
+*.heic
+*.docx
+*.xlsx
+*.env
+*.key
+vault-data/
+.DS_Store
+node_modules/
