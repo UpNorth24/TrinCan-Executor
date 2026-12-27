@@ -10,76 +10,234 @@
   <meta name="theme-color" content="#CE1126" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
+    /* Unified Design Tokens — synced with DESIGN.md (Apple HIG + M3 + Fluent 2 + IBM Carbon) */
     :root {
-      --background: #F6F6F7; --content: #FFFFFF; --card: #FFFFFF; --sidebar: #111315;
-      --border: #E2E4E8; --card-border: #E7E8EC;
-      --foreground: #111315; --muted-foreground: #525760;
-      --primary: #CE1126; --primary-foreground: #FFFFFF;
-      --secondary: #F3F4F6; --secondary-foreground: #111315;
-      --link: #CE1126; --success: #15803D; --warning: #B45309; --error: #CE1126;
+      --surface-canvas: #F5F6F8; --surface-card: #FFFFFF; --surface-subtle: #F0F2F5;
+      --border-subtle: #E4E7EC; --border-default: #D0D5DD;
+      --text-primary: #111315; --text-secondary: #475467; --text-muted: #667085;
+      --brand-red: #CE1126; --brand-ink: #111315;
+      /* Semantic aliases */
+      --background: var(--surface-canvas); --content: var(--surface-card); --card: var(--surface-card); --sidebar: var(--brand-ink);
+      --border: var(--border-default); --card-border: var(--border-subtle);
+      --foreground: var(--text-primary); --muted-foreground: var(--text-secondary);
+      --primary: var(--brand-red); --primary-foreground: #FFFFFF;
+      --secondary: var(--surface-subtle); --secondary-foreground: var(--text-primary);
+      --link: var(--brand-red); --success: #157347; --warning: #B45309; --error: #B42318;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --background: #0D0E10; --content: #15171A; --card: #16181C; --sidebar: #0D0E10;
-        --border: #2B2F36; --card-border: #262A31;
-        --foreground: #FAFAFA; --muted-foreground: #A1A7B3;
-        --primary: #CE1126; --primary-foreground: #FFFFFF;
-        --secondary: #22252B; --secondary-foreground: #FAFAFA;
-        --link: #F87171; --success: #4ADE80; --warning: #FBBF24; --error: #F87171;
+        --surface-canvas: #0C0D10; --surface-card: #16181D; --surface-subtle: #1E2128;
+        --border-subtle: #262A33; --border-default: #343A46;
+        --text-primary: #F7F8FA; --text-secondary: #A0A8B8; --text-muted: #848D9F;
+        --brand-red: #E0243A; --brand-ink: #F7F8FA;
+        --background: var(--surface-canvas); --content: var(--surface-card); --card: var(--surface-card); --sidebar: #0C0D10;
+        --border: var(--border-default); --card-border: var(--border-subtle);
+        --foreground: var(--text-primary); --muted-foreground: var(--text-secondary);
+        --primary: var(--brand-red); --primary-foreground: #FFFFFF;
+        --secondary: var(--surface-subtle); --secondary-foreground: var(--text-primary);
+        --link: #F97066; --success: #3DD68C; --warning: #F5B73B; --error: #F97066;
       }
     }
   </style>
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; padding: 0; }
-    .tt-flag-bar {
-      height: 5px;
-      background: linear-gradient(125deg, #CE1126 0%, #CE1126 37%, #FFFFFF 37%, #FFFFFF 41%, #111315 41%, #111315 59%, #FFFFFF 59%, #FFFFFF 63%, #CE1126 63%, #CE1126 100%);
+    html, body { margin: 0; padding: 0; overflow-x: clip; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
     }
+    .font-mono, .tabular-nums { font-variant-numeric: tabular-nums; }
+    .tt-flag-bar {
+      height: 4px;
+      background: linear-gradient(125deg, #CE1126 0%, #CE1126 38%, #FFFFFF 38%, #FFFFFF 41.5%, #111315 41.5%, #111315 58.5%, #FFFFFF 58.5%, #FFFFFF 62%, #CE1126 62%, #CE1126 100%);
+    }
+    .surface-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 1px 3px rgba(16, 24, 40, 0.03);
+    }
+    .surface-inset {
+      background: var(--background);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+    }
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.2;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease, transform 90ms ease;
+    }
+    @media (min-width: 640px) {
+      .ctrl-btn { min-height: 36px; font-size: 12px; padding: 0 12px; }
+    }
+    .ctrl-btn:active { transform: scale(0.99); }
+    .ctrl-btn:focus-visible, .ctrl-input:focus-visible, .tab-btn:focus-visible, .filter-pill:focus-visible {
+      outline: 2px solid #CE1126;
+      outline-offset: 2px;
+    }
+    .btn-tt-primary { background: #CE1126; color: #FFFFFF; border: 1px solid #CE1126; }
+    .btn-tt-primary:hover { background: #AD0E20; border-color: #AD0E20; }
+    .btn-tt-dark { background: #111315; color: #FFFFFF; border: 1px solid #111315; }
+    .btn-tt-dark:hover { opacity: 0.9; }
+    .btn-tt-secondary { background: var(--secondary); color: var(--secondary-foreground); border: 1px solid var(--border); }
+    .btn-tt-secondary:hover { opacity: 0.92; }
+    .btn-tt-ghost { background: transparent; color: var(--foreground); border: 1px solid var(--border); }
+    .btn-tt-ghost:hover { background: var(--secondary); }
+
+    .ctrl-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 12px;
+      font-size: 13px;
+      border-radius: 8px;
+      background: var(--background);
+      border: 1px solid var(--border);
+      color: var(--foreground);
+      transition: border-color 140ms ease;
+    }
+    @media (min-width: 640px) {
+      .ctrl-input { min-height: 38px; padding: 6px 12px; }
+    }
+
+    .mode-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      color: var(--muted-foreground);
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+    @media (min-width: 640px) {
+      .mode-btn { min-height: 32px; }
+    }
+    .mode-btn[aria-pressed="true"] { background: #111315; color: #FFFFFF; }
+
+    .tab-strip-wrap { position: relative; }
+    .tab-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .tab-strip::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      flex: 0 0 auto;
+      scroll-snap-align: start;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      border: 1px solid transparent;
+      color: var(--muted-foreground);
+      cursor: pointer;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+    @media (min-width: 640px) {
+      .tab-btn { min-height: 36px; padding: 0 12px; }
+    }
+    .tab-btn:hover { color: var(--foreground); background: var(--secondary); }
     .tab-btn[aria-selected="true"] {
       background: #CE1126;
       color: #FFFFFF;
       border-color: #CE1126;
     }
-    .mode-btn[aria-pressed="true"] {
+
+    .filter-pill {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      border: 1px solid var(--border);
+      background: var(--background);
+      color: var(--muted-foreground);
+      cursor: pointer;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+    @media (min-width: 640px) {
+      .filter-pill { min-height: 34px; }
+    }
+    .filter-pill[aria-pressed="true"] {
       background: #111315;
       color: #FFFFFF;
+      border-color: #111315;
     }
-    .btn-tt-primary {
-      background: #CE1126;
-      color: #FFFFFF;
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.35;
+      white-space: nowrap;
     }
-    .btn-tt-primary:hover { opacity: 0.92; }
-    .btn-tt-dark {
-      background: #111315;
-      color: #FFFFFF;
-    }
-    .btn-tt-dark:hover { opacity: 0.9; }
     .soft-badge-success {
-      background: color-mix(in srgb, var(--success) 14%, transparent);
+      background: color-mix(in srgb, var(--success) 13%, transparent);
       color: var(--success);
-      border: 1px solid color-mix(in srgb, var(--success) 32%, transparent);
+      border: 1px solid color-mix(in srgb, var(--success) 30%, transparent);
     }
     .soft-badge-warning {
-      background: color-mix(in srgb, var(--warning) 14%, transparent);
+      background: color-mix(in srgb, var(--warning) 13%, transparent);
       color: var(--warning);
-      border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);
+      border: 1px solid color-mix(in srgb, var(--warning) 32%, transparent);
     }
     .soft-badge-error {
-      background: color-mix(in srgb, var(--error) 14%, transparent);
+      background: color-mix(in srgb, var(--error) 13%, transparent);
       color: var(--error);
-      border: 1px solid color-mix(in srgb, var(--error) 35%, transparent);
+      border: 1px solid color-mix(in srgb, var(--error) 32%, transparent);
     }
     .soft-badge-neutral {
-      background: color-mix(in srgb, var(--foreground) 7%, transparent);
+      background: color-mix(in srgb, var(--foreground) 6%, transparent);
       color: var(--muted-foreground);
       border: 1px solid var(--border);
     }
     .soft-badge-tt {
-      background: color-mix(in srgb, #CE1126 12%, transparent);
+      background: color-mix(in srgb, #CE1126 11%, transparent);
       color: #CE1126;
-      border: 1px solid color-mix(in srgb, #CE1126 30%, transparent);
+      border: 1px solid color-mix(in srgb, #CE1126 28%, transparent);
     }
+
+    .alert-card {
+      border-left-width: 3px;
+      border-left-style: solid;
+    }
+    .alert-card-error { border-left-color: var(--error); }
+    .alert-card-warning { border-left-color: var(--warning); }
+    .alert-card-neutral { border-left-color: var(--muted-foreground); }
+
     .ring-track { stroke: var(--border); }
     .ring-fill { stroke: #CE1126; transition: stroke-dashoffset 0.45s ease; }
     .modal-backdrop {
@@ -98,10 +256,10 @@
 
   <!-- LOCK SCREEN OVERLAY -->
   <div id="lock-screen" class="hidden fixed inset-0 z-50 bg-[var(--background)] flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden shadow-lg">
+    <div class="w-full max-w-md surface-card overflow-hidden">
       <div class="tt-flag-bar"></div>
       <div class="p-6 space-y-5">
-        <div class="space-y-1.5">
+        <div class="space-y-2">
           <div class="flex items-center gap-2 text-[#CE1126]">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
             <span class="text-xs font-semibold uppercase tracking-wider">AES-256-GCM Encrypted Vault</span>
@@ -111,86 +269,79 @@
         </div>
         <form id="unlock-form" class="space-y-3">
           <div>
-            <label for="unlock-passphrase" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Vault Passphrase</label>
-            <input id="unlock-passphrase" type="password" required autocomplete="current-password" placeholder="Enter your passphrase" class="w-full px-3 py-2 text-sm rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[#CE1126]" />
+            <label for="unlock-passphrase" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5">Vault Passphrase</label>
+            <input id="unlock-passphrase" type="password" required autocomplete="current-password" placeholder="Enter your passphrase" class="ctrl-input" />
           </div>
           <p id="unlock-error" class="hidden text-xs text-[var(--error)]"></p>
-          <button type="submit" class="w-full py-2.5 px-4 rounded-lg text-sm font-medium btn-tt-primary transition cursor-pointer">
-            Unlock Local Vault
-          </button>
+          <button type="submit" class="ctrl-btn btn-tt-primary w-full">Unlock Local Vault</button>
         </form>
         <div class="pt-3 border-t border-[var(--border)] flex items-center justify-between text-xs text-[var(--muted-foreground)]">
           <span>Zero cloud upload · Device-only</span>
-          <button id="reset-locked-vault-btn" type="button" class="text-[var(--error)] hover:underline cursor-pointer">Reset local data</button>
+          <button id="reset-locked-vault-btn" type="button" class="inline-action text-[var(--error)] hover:underline cursor-pointer">Reset local data</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- MAIN APPLICATION SHELL -->
-  <div id="app-shell" class="no-print max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+  <!-- MAIN APPLICATION SHELL (4px GRID + M3 RESPONSIVE BREAKPOINTS) -->
+  <div id="app-shell" class="no-print max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5">
 
-    <!-- HEADER BAR WITH TRINIDAD & TOBAGO FLAG ACCENT -->
-    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+    <!-- HEADER BAR -->
+    <header class="surface-card overflow-hidden">
       <div class="tt-flag-bar"></div>
       <div class="p-4 sm:p-5 space-y-4">
-        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <!-- BRAND & PRINCIPAL SUBTITLE -->
           <div class="space-y-1 min-w-0">
             <div class="flex flex-wrap items-center gap-2">
-              <!-- T&T Flag Emblem SVG -->
               <svg class="w-7 h-5 rounded-sm border border-[var(--border)] shrink-0" viewBox="0 0 30 20" aria-label="Trinidad and Tobago flag">
                 <rect width="30" height="20" fill="#CE1126"/>
                 <polygon points="0,0 7.2,0 30,20 22.8,20" fill="#FFFFFF"/>
                 <polygon points="1.8,0 5.4,0 28.2,20 24.6,20" fill="#111315"/>
               </svg>
               <h1 class="text-lg sm:text-xl font-semibold tracking-tight">TrinCan Executor</h1>
-              <span class="text-xs px-2 py-0.5 rounded-md soft-badge-tt font-medium">Canada ↔ Trinidad &amp; Tobago</span>
-              <span id="encryption-pill" class="text-xs px-2.5 py-0.5 rounded-md font-medium flex items-center gap-1.5 cursor-pointer" title="Manage local browser encryption & backups"></span>
+              <button id="encryption-pill" type="button" class="inline-action badge cursor-pointer" title="Manage local browser encryption & backups"></button>
             </div>
-            <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">
-              Estate of <strong id="header-testator" class="text-[var(--foreground)] font-medium"></strong> · Executor: <strong id="header-executor" class="text-[var(--foreground)] font-medium"></strong> (<span id="header-citizenship"></span>)<span id="header-coexecutor"></span>
+            <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-snug">
+              Estate of <strong id="header-testator" class="text-[var(--foreground)] font-medium"></strong> · Executor: <strong id="header-executor" class="text-[var(--foreground)] font-medium"></strong> <span class="hidden sm:inline">(<span id="header-citizenship"></span>)</span><span id="header-coexecutor"></span>
             </p>
           </div>
 
-          <!-- DUAL-MODE SWITCHER + UTILITY ACTIONS -->
-          <div class="flex flex-wrap items-center gap-2">
-            <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-1" role="group" aria-label="Workspace mode">
-              <button id="mode-prepare-btn" type="button" class="mode-btn px-3 py-1.5 rounded-md text-xs font-medium transition cursor-pointer" aria-pressed="true">
-                Prepare Ahead
-              </button>
-              <button id="mode-active-btn" type="button" class="mode-btn px-3 py-1.5 rounded-md text-xs font-medium transition cursor-pointer" aria-pressed="false">
-                Active Administration
-              </button>
+          <!-- SINGLE-ROW DESKTOP / CLEAN 2-ROW MOBILE CONTROLS -->
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2 shrink-0 lg:flex-nowrap">
+            <div class="grid grid-cols-2 sm:inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-1 gap-1" role="group" aria-label="Workspace mode">
+              <button id="mode-prepare-btn" type="button" class="mode-btn" aria-pressed="true">Prepare Ahead</button>
+              <button id="mode-active-btn" type="button" class="mode-btn" aria-pressed="false">Active Admin</button>
             </div>
-            <button id="open-security-btn" type="button" class="px-3 py-2 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer">
-              Vault &amp; Backup
-            </button>
-            <button id="print-binder-btn" type="button" class="px-3 py-2 rounded-lg text-xs font-medium bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer">
-              Travel Binder
-            </button>
+            <div class="grid grid-cols-2 sm:flex items-center gap-2">
+              <button id="open-security-btn" type="button" class="ctrl-btn btn-tt-secondary">Vault &amp; Backup</button>
+              <button id="print-binder-btn" type="button" class="ctrl-btn btn-tt-ghost">Travel Binder</button>
+            </div>
           </div>
         </div>
 
-        <!-- SAMPLE DATA NOTICE WITH DIRECT PERSONALIZE ACTION -->
-        <div id="sample-banner" class="hidden flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg soft-badge-tt text-xs">
-          <span><strong>Pilot Preview Mode:</strong> Using placeholder names &amp; sample T&amp;T properties. Personalize names locally on your device—they stay encrypted in your browser and never go to GitHub.</span>
-          <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <button id="personalize-names-btn" type="button" class="px-2.5 py-1 rounded btn-tt-primary font-medium cursor-pointer">Personalize Names</button>
-            <button id="start-fresh-btn" type="button" class="px-2.5 py-1 rounded btn-tt-dark font-medium cursor-pointer">Start Blank</button>
-            <button id="dismiss-sample-btn" type="button" class="px-2 py-1 rounded border border-[var(--border)] text-[var(--foreground)] cursor-pointer hover:opacity-80">Dismiss</button>
+        <!-- SAMPLE DATA BANNER (COMPACT ON MOBILE) -->
+        <div id="sample-banner" class="hidden flex flex-col md:flex-row md:items-center justify-between gap-3 px-3.5 py-3 rounded-lg soft-badge-tt text-xs">
+          <span class="leading-relaxed"><strong>Pilot Preview:</strong> Placeholder names &amp; sample T&amp;T properties loaded. Personalize locally on your device—never sent to GitHub.</span>
+          <div class="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
+            <button id="personalize-names-btn" type="button" class="ctrl-btn btn-tt-primary">Personalize Names</button>
+            <button id="start-fresh-btn" type="button" class="ctrl-btn btn-tt-dark">Start Blank</button>
+            <button id="dismiss-sample-btn" type="button" class="ctrl-btn btn-tt-ghost col-span-2 sm:col-span-1">Dismiss</button>
           </div>
         </div>
 
-        <!-- PRIMARY NAVIGATION TABS -->
-        <nav class="flex items-center gap-1.5 overflow-x-auto pb-1 -mb-1" role="tablist" aria-label="Executor workspace sections">
-          <button class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-medium border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer" data-tab="readiness" role="tab" aria-selected="true">Readiness &amp; Alerts</button>
-          <button class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-medium border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer" data-tab="people" role="tab" aria-selected="false">People &amp; Roles</button>
-          <button class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-medium border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer" data-tab="playbook" role="tab" aria-selected="false">Playbook &amp; Checklists</button>
-          <button class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-medium border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer" data-tab="properties" role="tab" aria-selected="false">Properties &amp; Assets</button>
-          <button class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-medium border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer" data-tab="heirs" role="tab" aria-selected="false">Heirs &amp; Bequest Map</button>
-          <button class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-medium border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer" data-tab="vault" role="tab" aria-selected="false">Document Vault</button>
-          <button class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-medium border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer" data-tab="ledger" role="tab" aria-selected="false">TTD/CAD Ledger &amp; Agencies</button>
-        </nav>
+        <!-- PRIMARY NAVIGATION TABS (CONCISE LABELS FIT TABLET & DESKTOP CLEANLY) -->
+        <div class="tab-strip-wrap pt-1 border-t border-[var(--card-border)]">
+          <nav class="tab-strip" role="tablist" aria-label="Executor workspace sections">
+            <button class="tab-btn" data-tab="readiness" role="tab" aria-selected="true">Readiness</button>
+            <button class="tab-btn" data-tab="people" role="tab" aria-selected="false">People &amp; Roles</button>
+            <button class="tab-btn" data-tab="playbook" role="tab" aria-selected="false">Playbook</button>
+            <button class="tab-btn" data-tab="properties" role="tab" aria-selected="false">Properties</button>
+            <button class="tab-btn" data-tab="heirs" role="tab" aria-selected="false">Heirs &amp; Map</button>
+            <button class="tab-btn" data-tab="vault" role="tab" aria-selected="false">Vault</button>
+            <button class="tab-btn" data-tab="ledger" role="tab" aria-selected="false">Ledger</button>
+          </nav>
+        </div>
       </div>
     </header>
 
@@ -198,15 +349,15 @@
     <main id="tab-content" class="space-y-5"></main>
 
     <!-- FOOTER DISCLAIMER -->
-    <footer class="text-xs text-[var(--muted-foreground)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
-      <span>Workflow &amp; readiness organizer only — not legal or tax advice. Confirm all filings with a Trinidad &amp; Tobago Attorney-at-Law and a Canadian cross-border CPA.</span>
-      <span class="font-mono tabular-nums">Pilot v1.1 · Trinidad &amp; Tobago Edition · Local Device Storage</span>
+    <footer class="text-xs text-[var(--muted-foreground)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-3 border-t border-[var(--border)]">
+      <span>Workflow &amp; readiness organizer only — not legal or tax advice. Confirm filings with a T&amp;T Attorney-at-Law and a Canadian cross-border CPA.</span>
+      <span class="font-mono tabular-nums shrink-0">Pilot v1.2 · T&amp;T Edition · Local Device Storage</span>
     </footer>
   </div>
 
   <!-- MODAL CONTAINER -->
-  <div id="modal-root" class="hidden fixed inset-0 z-40 modal-backdrop flex items-center justify-center p-3 sm:p-5 no-print">
-    <div id="modal-card" class="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden shadow-xl">
+  <div id="modal-root" class="hidden fixed inset-0 z-40 modal-backdrop flex items-center justify-center p-4 no-print">
+    <div id="modal-card" class="w-full max-w-2xl max-h-[90vh] overflow-y-auto surface-card overflow-hidden">
       <div class="tt-flag-bar"></div>
       <div class="p-5 sm:p-6 space-y-4">
         <div class="flex items-start justify-between gap-3 pb-3 border-b border-[var(--border)]">
@@ -214,7 +365,7 @@
             <h2 id="modal-title" class="text-base font-semibold"></h2>
             <p id="modal-subtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
           </div>
-          <button id="modal-close-btn" type="button" class="px-2.5 py-1 rounded-md text-xs border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Close</button>
+          <button id="modal-close-btn" type="button" class="ctrl-btn btn-tt-ghost">Close</button>
         </div>
         <div id="modal-body"></div>
       </div>
@@ -357,9 +508,7 @@
         });
         for (const rec of all) {
           let buf = rec.buffer;
-          if (rec.encrypted) {
-            buf = await CryptoEngine.decryptBytes(rec, oldPassphrase);
-          }
+          if (rec.encrypted) buf = await CryptoEngine.decryptBytes(rec, oldPassphrase);
           await this.putFile(rec.id, rec.fileName, rec.mimeType, buf, newPassphrase);
         }
       },
@@ -617,6 +766,7 @@
     // =========================================================================
     let state = null;
     let activeTab = 'readiness';
+    let alertSeverityFilter = 'all';
     let activePlaybookFilter = 'all';
     let heirSearch = '';
     let heirCitizenFilter = 'all';
@@ -698,7 +848,7 @@
     }
 
     // =========================================================================
-    // 4. "LOOK AROUND CORNERS" ALERT & READINESS ENGINE
+    // 4. "LOOK AROUND CORNERS" ALERT & READINESS ENGINE (SEVERITY SORTED)
     // =========================================================================
     function computeAlertsAndReadiness() {
       const alerts = [];
@@ -801,6 +951,10 @@
         }
       }
 
+      // IBM Carbon severity sorting: High Risk -> Action Needed -> Info
+      const sevRank = { error: 0, warning: 1, neutral: 2 };
+      alerts.sort((a, b) => sevRank[a.severity] - sevRank[b.severity]);
+
       const willScore = Math.round(((state.profile.willLocation ? 50 : 0) + (willDoc ? 50 : 0)));
       let propScore = 0;
       if (state.properties.length > 0) {
@@ -865,11 +1019,11 @@
 
       const pill = document.getElementById('encryption-pill');
       if (isEncryptedMode) {
-        pill.className = 'text-xs px-2.5 py-0.5 rounded-md font-medium flex items-center gap-1.5 cursor-pointer soft-badge-success';
-        pill.innerHTML = '<span>AES-256 Encrypted (Unlocked)</span>';
+        pill.className = 'inline-action badge cursor-pointer soft-badge-success';
+        pill.textContent = 'AES-256 Locked';
       } else {
-        pill.className = 'text-xs px-2.5 py-0.5 rounded-md font-medium flex items-center gap-1.5 cursor-pointer soft-badge-warning';
-        pill.innerHTML = '<span>Local Storage · Set Passphrase</span>';
+        pill.className = 'inline-action badge cursor-pointer soft-badge-warning';
+        pill.textContent = 'Local · Set Passphrase';
       }
 
       const sampleBanner = document.getElementById('sample-banner');
@@ -890,14 +1044,14 @@
 
       const criticalCount = alerts.filter(a => a.severity === 'error').length;
       const warnCount = alerts.filter(a => a.severity === 'warning').length;
+      const infoCount = alerts.filter(a => a.severity === 'neutral').length;
+      const visibleAlerts = alerts.filter(a => alertSeverityFilter === 'all' || a.severity === alertSeverityFilter);
 
       return `
         <!-- MODE CONTEXT BANNER -->
-        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <section class="surface-card p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div class="space-y-1">
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-semibold uppercase tracking-wider text-[#CE1126]">${isPrep ? 'Mode 1 · Prepare Ahead' : 'Mode 2 · Active Administration'}</span>
-            </div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-[#CE1126]">${isPrep ? 'Mode 1 · Prepare Ahead' : 'Mode 2 · Active Administration'}</span>
             <h2 class="text-base font-semibold">${isPrep ? 'Pre-Need Readiness Consultant' : 'Active Trinidad & Tobago Probate Control Center'}</h2>
             <p class="text-xs sm:text-sm text-[var(--muted-foreground)] max-w-3xl">
               ${isPrep
@@ -905,15 +1059,15 @@
                 : 'Follow the First 72 Hours travel checklist, Supreme Court Form 22 Probate milestones, agency handoffs, and per-property Deeds of Assent.'}
             </p>
           </div>
-          <div class="flex flex-wrap gap-2 shrink-0">
-            <button onclick="switchTab('people')" class="px-3.5 py-2 rounded-lg text-xs font-medium btn-tt-dark cursor-pointer">People &amp; Roles</button>
-            <button onclick="switchTab('playbook')" class="px-3.5 py-2 rounded-lg text-xs font-medium btn-tt-primary cursor-pointer">${isPrep ? 'Open Readiness Checklist' : 'Open First-72h Playbook'}</button>
+          <div class="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
+            <button onclick="switchTab('people')" class="ctrl-btn btn-tt-dark">People &amp; Roles</button>
+            <button onclick="switchTab('playbook')" class="ctrl-btn btn-tt-primary">${isPrep ? 'Readiness Checklist' : 'First-72h Playbook'}</button>
           </div>
         </section>
 
-        <!-- SUMMARY METRICS & READINESS RING -->
-        <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 flex items-center gap-5">
+        <!-- BALANCED 3-COL OVERVIEW ROW (NO DEAD WHITESPACE GAPS) -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
+          <div class="surface-card p-5 flex items-center gap-5">
             <div class="relative w-24 h-24 shrink-0">
               <svg class="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
                 <circle class="ring-track" cx="50" cy="50" r="44" fill="none" stroke-width="8"/>
@@ -926,9 +1080,9 @@
             </div>
             <div class="space-y-2 flex-1 min-w-0">
               <h3 class="text-sm font-semibold">Readiness Pillars</h3>
-              <div class="space-y-1.5">
+              <div class="space-y-2">
                 ${pillars.map(p => `
-                  <div class="space-y-0.5">
+                  <div class="space-y-1">
                     <div class="flex justify-between text-xs">
                       <span class="text-[var(--muted-foreground)] truncate">${esc(p.name)}</span>
                       <span class="font-mono tabular-nums font-medium">${p.score}%</span>
@@ -942,76 +1096,83 @@
             </div>
           </div>
 
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 grid grid-cols-2 gap-3 content-between">
-            <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+          <div class="surface-card p-4 sm:p-5 grid grid-cols-2 grid-rows-2 gap-3">
+            <div class="surface-inset p-3.5 flex flex-col justify-center">
               <div class="text-xs text-[var(--muted-foreground)]">T&amp;T Properties</div>
-              <div class="text-xl font-semibold tabular-nums mt-0.5">${state.properties.length}</div>
+              <div class="text-2xl font-semibold tabular-nums mt-0.5">${state.properties.length}</div>
               <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${state.properties.filter(p => p.island === 'Tobago').length} in Tobago</div>
             </div>
-            <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+            <div class="surface-inset p-3.5 flex flex-col justify-center">
               <div class="text-xs text-[var(--muted-foreground)]">Heirs Mapped</div>
-              <div class="text-xl font-semibold tabular-nums mt-0.5">${state.heirs.length}</div>
+              <div class="text-2xl font-semibold tabular-nums mt-0.5">${state.heirs.length}</div>
               <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${state.heirs.filter(h => h.citizenship === 'Foreign').length} non-T&amp;T citizens</div>
             </div>
-            <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+            <div class="surface-inset p-3.5 flex flex-col justify-center">
               <div class="text-xs text-[var(--muted-foreground)]">T&amp;T Probate Value</div>
-              <div class="text-base font-semibold tabular-nums mt-0.5">${fmtTtd(ttEstateValueTtd)}</div>
+              <div class="text-base sm:text-lg font-semibold tabular-nums mt-0.5">${fmtTtd(ttEstateValueTtd)}</div>
               <div class="text-xs text-[var(--muted-foreground)] tabular-nums">${fmtCad(ttEstateValueTtd * fx)}</div>
             </div>
-            <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+            <div class="surface-inset p-3.5 flex flex-col justify-center">
               <div class="text-xs text-[var(--muted-foreground)]">Active Flags</div>
-              <div class="text-xl font-semibold tabular-nums mt-0.5">${criticalCount + warnCount}</div>
+              <div class="text-2xl font-semibold tabular-nums mt-0.5">${criticalCount + warnCount}</div>
               <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${criticalCount} critical · ${warnCount} review</div>
             </div>
           </div>
 
-          <!-- WILL & KEY CONTACTS QUICK PANEL -->
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
-            <div class="flex items-center justify-between">
-              <h3 class="text-sm font-semibold">Will &amp; Key Roles</h3>
-              <button onclick="switchTab('people')" class="text-xs text-[#CE1126] hover:underline font-medium cursor-pointer">Manage All →</button>
-            </div>
-            <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-1">
-              <div class="text-xs font-medium text-[var(--muted-foreground)]">Original Will Location</div>
-              <div class="text-xs text-[var(--foreground)]">${esc(state.profile.willLocation || 'Not recorded yet — add in People & Roles')}</div>
-              <div class="text-xs text-[var(--muted-foreground)] pt-1">T&amp;T Passport Exp: <span class="font-mono text-[var(--foreground)]">${esc(state.profile.ttPassportExpiry || 'Not set')}</span></div>
-            </div>
-            <div class="space-y-2 max-h-40 overflow-y-auto pr-1">
-              ${(state.profile.contacts || []).map(c => `
-                <div class="flex items-start justify-between gap-2 text-xs pb-2 border-b border-[var(--card-border)] last:border-0 last:pb-0">
-                  <div class="min-w-0">
-                    <div class="font-medium truncate">${esc(c.role)}</div>
-                    <div class="text-[var(--muted-foreground)] truncate">${esc(c.name || 'Not assigned')} ${c.phone ? '· ' + esc(c.phone) : ''}</div>
+          <div class="surface-card p-5 space-y-3 flex flex-col justify-between">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-semibold">Will &amp; Key Roles</h3>
+                <button onclick="switchTab('people')" class="inline-action text-xs text-[#CE1126] hover:underline font-medium cursor-pointer">Manage All →</button>
+              </div>
+              <div class="surface-inset p-3 space-y-1">
+                <div class="text-xs font-medium text-[var(--muted-foreground)]">Original Will Location</div>
+                <div class="text-xs text-[var(--foreground)] leading-snug">${esc(state.profile.willLocation || 'Not recorded yet — add in People & Roles')}</div>
+                <div class="text-xs text-[var(--muted-foreground)] pt-1">T&amp;T Passport Exp: <span class="font-mono text-[var(--foreground)]">${esc(state.profile.ttPassportExpiry || 'Not set')}</span></div>
+              </div>
+              <div class="space-y-2 max-h-40 overflow-y-auto pr-1">
+                ${(state.profile.contacts || []).slice(0, 4).map(c => `
+                  <div class="flex items-start justify-between gap-2 text-xs pb-2 border-b border-[var(--card-border)] last:border-0 last:pb-0">
+                    <div class="min-w-0">
+                      <div class="font-medium truncate">${esc(c.role)}</div>
+                      <div class="text-[var(--muted-foreground)] truncate">${esc(c.name || 'Not assigned')}</div>
+                    </div>
+                    <button onclick="openContactModal('${c.id}')" class="inline-action text-[#CE1126] hover:underline shrink-0 cursor-pointer">Edit</button>
                   </div>
-                  <button onclick="openContactModal('${c.id}')" class="text-[#CE1126] hover:underline shrink-0 cursor-pointer">Edit</button>
-                </div>
-              `).join('')}
+                `).join('')}
+              </div>
             </div>
           </div>
         </section>
 
-        <!-- LOOK AROUND CORNERS ALERTS -->
-        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- IBM CARBON SEVERITY-SORTED WATCHLIST WITH FILTER PILLS -->
+        <section class="surface-card p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div>
-              <h3 class="text-sm font-semibold">"Look Around Corners" Cross-Border Watchlist</h3>
-              <p class="text-xs text-[var(--muted-foreground)]">Live flags computed from your Trinidad properties, heir citizenships, documents, and Canadian tax rules.</p>
+              <h3 class="text-base font-semibold">"Look Around Corners" Cross-Border Watchlist</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">Sorted by risk severity from your Trinidad properties, heir citizenships, documents, and Canadian CRA rules.</p>
             </div>
-            <span class="text-xs px-2.5 py-1 rounded-md soft-badge-neutral font-mono tabular-nums">${alerts.length} active items</span>
+            <div class="tab-strip" role="group" aria-label="Filter watchlist by severity">
+              <button onclick="setAlertFilter('all')" class="filter-pill" aria-pressed="${alertSeverityFilter === 'all'}">All (${alerts.length})</button>
+              <button onclick="setAlertFilter('error')" class="filter-pill" aria-pressed="${alertSeverityFilter === 'error'}">High Risk (${criticalCount})</button>
+              <button onclick="setAlertFilter('warning')" class="filter-pill" aria-pressed="${alertSeverityFilter === 'warning'}">Action Needed (${warnCount})</button>
+              <button onclick="setAlertFilter('neutral')" class="filter-pill" aria-pressed="${alertSeverityFilter === 'neutral'}">Info (${infoCount})</button>
+            </div>
           </div>
-          ${alerts.length === 0 ? `
-            <div class="p-4 rounded-lg soft-badge-success text-xs">No critical cross-border gaps detected right now.</div>
+          ${visibleAlerts.length === 0 ? `
+            <div class="p-4 rounded-lg soft-badge-success text-xs">No alerts in this severity category.</div>
           ` : `
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              ${alerts.map(a => {
+              ${visibleAlerts.map(a => {
                 const badgeCls = a.severity === 'error' ? 'soft-badge-error' : a.severity === 'warning' ? 'soft-badge-warning' : 'soft-badge-neutral';
+                const cardCls = a.severity === 'error' ? 'alert-card-error' : a.severity === 'warning' ? 'alert-card-warning' : 'alert-card-neutral';
                 return `
-                  <div class="p-3.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-1.5">
+                  <div class="surface-inset alert-card ${cardCls} p-4 space-y-1.5">
                     <div class="flex items-center justify-between gap-2">
-                      <span class="text-xs px-2 py-0.5 rounded font-medium ${badgeCls}">${esc(a.tag)}</span>
+                      <span class="badge ${badgeCls}">${esc(a.tag)}</span>
                       <span class="text-xs font-medium ${a.severity === 'error' ? 'text-[var(--error)]' : a.severity === 'warning' ? 'text-[var(--warning)]' : 'text-[var(--muted-foreground)]'}">${a.severity === 'error' ? 'High Risk' : a.severity === 'warning' ? 'Action Needed' : 'Info'}</span>
                     </div>
-                    <div class="text-sm font-medium">${esc(a.title)}</div>
+                    <div class="text-sm font-semibold leading-snug">${esc(a.title)}</div>
                     <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${esc(a.detail)}</p>
                   </div>
                 `;
@@ -1022,166 +1183,166 @@
       `;
     }
 
-    // =========================================================================
-    // NEW MODULE: PEOPLE & ROLES (CUSTOMIZE NAMES & ROLES LOCALLY)
-    // =========================================================================
     function renderPeopleRolesTab() {
       const p = state.profile;
       const categories = ['all', 'Legal & Court', 'Tax & Financial', 'Property & Valuation', 'Family & Local Support', 'General'];
       const contacts = (p.contacts || []).filter(c => roleCategoryFilter === 'all' || (c.category || 'General') === roleCategoryFilter);
 
       return `
-        <!-- PRIVACY NOTE -->
-        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <section class="surface-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="space-y-1">
-            <div class="text-xs font-semibold uppercase tracking-wider text-[#CE1126]">Local-Only Personalization</div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-[#CE1126]">Local-Only Personalization</span>
             <h2 class="text-base font-semibold">People, Roles &amp; Family Setup</h2>
-            <p class="text-xs text-[var(--muted-foreground)]">Enter real names and roles here before showing the app to your wife. Everything you type saves strictly in your own browser storage (encrypted once you set a passphrase in Vault &amp; Backup) and is never written to GitHub.</p>
+            <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">Enter real family names and roles here before showing the app to your wife. Everything saves strictly in your browser storage—never written to GitHub.</p>
           </div>
-          <button onclick="openSecurityModal()" class="px-3.5 py-2 rounded-lg text-xs font-medium btn-tt-dark shrink-0 cursor-pointer">
+          <button onclick="openSecurityModal()" class="ctrl-btn btn-tt-dark shrink-0">
             ${isEncryptedMode ? 'Vault Encrypted (AES-256)' : 'Set Vault Passphrase'}
           </button>
         </section>
 
-        <!-- 1. CORE ESTATE PRINCIPALS (DIRECT INLINE FORM) -->
-        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+        <!-- 1. CORE ESTATE PRINCIPALS -->
+        <section class="surface-card p-4 sm:p-5 space-y-4">
           <div>
-            <h3 class="text-sm font-semibold">1. Core Estate Principals</h3>
+            <h3 class="text-base font-semibold">1. Core Estate Principals</h3>
             <p class="text-xs text-[var(--muted-foreground)]">Updates the top banner, Travel Binder, and cross-border alerts immediately.</p>
           </div>
-          <form id="inline-principals-form" onsubmit="saveInlinePrincipals(event)" class="space-y-3 text-xs">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              <label class="block">
+          <form id="inline-principals-form" onsubmit="saveInlinePrincipals(event)" class="space-y-4 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <label class="block space-y-1.5">
                 <span class="text-[var(--muted-foreground)] font-medium">Testator (Father's Full Name)</span>
-                <input name="testatorName" value="${esc(p.testatorName)}" required placeholder="Enter father's name" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+                <input name="testatorName" value="${esc(p.testatorName)}" required placeholder="Enter father's name" class="ctrl-input" />
               </label>
-              <label class="block">
+              <label class="block space-y-1.5">
                 <span class="text-[var(--muted-foreground)] font-medium">Testator Location (T&amp;T)</span>
-                <input name="testatorLocation" value="${esc(p.testatorLocation || '')}" placeholder="e.g., San Fernando, Trinidad" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+                <input name="testatorLocation" value="${esc(p.testatorLocation || '')}" placeholder="e.g., San Fernando, Trinidad" class="ctrl-input" />
               </label>
-              <label class="block">
+              <label class="block space-y-1.5">
                 <span class="text-[var(--muted-foreground)] font-medium">Primary Executor (Wife's Name)</span>
-                <input name="executorName" value="${esc(p.executorName)}" required placeholder="Enter wife's name" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+                <input name="executorName" value="${esc(p.executorName)}" required placeholder="Enter wife's name" class="ctrl-input" />
               </label>
-              <label class="block">
-                <span class="text-[var(--muted-foreground)] font-medium">Co-Executor / Support Partner (Optional)</span>
-                <input name="coExecutorName" value="${esc(p.coExecutorName || '')}" placeholder="e.g., Your name or T&T co-executor" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+              <label class="block space-y-1.5">
+                <span class="text-[var(--muted-foreground)] font-medium">Co-Executor / Support Partner</span>
+                <input name="coExecutorName" value="${esc(p.coExecutorName || '')}" placeholder="e.g., Your name or T&T co-executor" class="ctrl-input" />
               </label>
-              <label class="block">
+              <label class="block space-y-1.5">
                 <span class="text-[var(--muted-foreground)] font-medium">Co-Executor / Support Role</span>
-                <select name="coExecutorRole" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+                <select name="coExecutorRole" class="ctrl-input">
                   <option value="Spouse / Support" ${p.coExecutorRole === 'Spouse / Support' ? 'selected' : ''}>Spouse / Support</option>
                   <option value="Co-Executor (Canada)" ${p.coExecutorRole === 'Co-Executor (Canada)' ? 'selected' : ''}>Co-Executor (Canada)</option>
                   <option value="Co-Executor (Trinidad)" ${p.coExecutorRole === 'Co-Executor (Trinidad)' ? 'selected' : ''}>Co-Executor (Trinidad)</option>
                   <option value="Alternate Executor" ${p.coExecutorRole === 'Alternate Executor' ? 'selected' : ''}>Alternate Executor</option>
                 </select>
               </label>
-              <label class="block">
+              <label class="block space-y-1.5">
                 <span class="text-[var(--muted-foreground)] font-medium">Executor Citizenships</span>
-                <input name="executorCitizenships" value="${esc(p.executorCitizenships)}" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+                <input name="executorCitizenships" value="${esc(p.executorCitizenships)}" class="ctrl-input" />
               </label>
-              <label class="block sm:col-span-2">
+              <label class="block space-y-1.5 sm:col-span-2">
                 <span class="text-[var(--muted-foreground)] font-medium">Physical Location of Original Signed Will</span>
-                <input name="willLocation" value="${esc(p.willLocation || '')}" placeholder="e.g., Home safe, Attorney vault in Port of Spain" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+                <input name="willLocation" value="${esc(p.willLocation || '')}" placeholder="e.g., Home safe, Attorney vault in Port of Spain" class="ctrl-input" />
               </label>
-              <label class="block">
+              <label class="block space-y-1.5">
                 <span class="text-[var(--muted-foreground)] font-medium">Executor T&amp;T Passport Expiry</span>
-                <input type="date" name="ttPassportExpiry" value="${esc(p.ttPassportExpiry || '')}" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+                <input type="date" name="ttPassportExpiry" value="${esc(p.ttPassportExpiry || '')}" class="ctrl-input" />
               </label>
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
-              <span class="text-[var(--muted-foreground)]">Tip: If your wife is also listed as Heir #1 below, you can update her heir name in Section 3 too.</span>
-              <button type="submit" class="px-4 py-2 rounded-lg btn-tt-primary font-medium cursor-pointer">Save Core Principals</button>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+              <span class="text-[var(--muted-foreground)]">Tip: If your wife is also listed as Heir #1 below, update her heir name in Section 3 too.</span>
+              <button type="submit" class="ctrl-btn btn-tt-primary">Save Core Principals</button>
             </div>
           </form>
         </section>
 
         <!-- 2. KEY ROLES & SUPPORT DIRECTORY -->
-        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+        <section class="surface-card p-4 sm:p-5 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 class="text-sm font-semibold">2. Estate Roles &amp; Local / Cross-Border Support (${(p.contacts || []).length})</h3>
-              <p class="text-xs text-[var(--muted-foreground)]">Assign real names and contacts for every role in the process—T&amp;T attorney, surveyor, Canadian CPA, witnesses, caretakers, banks, or custom roles.</p>
+              <h3 class="text-base font-semibold">2. Estate Roles &amp; Local Support (${(p.contacts || []).length})</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">Assign names and contacts for every professional or family role in Trinidad and Canada.</p>
             </div>
-            <button onclick="openContactModal()" class="px-3.5 py-2 rounded-lg text-xs font-medium btn-tt-primary shrink-0 cursor-pointer">+ Add Person / Role</button>
+            <button onclick="openContactModal()" class="ctrl-btn btn-tt-primary shrink-0">+ Add Person / Role</button>
           </div>
 
-          <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <div class="tab-strip" role="group" aria-label="Filter contacts by category">
             ${categories.map(cat => `
-              <button onclick="setRoleCategoryFilter('${cat}')" class="whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer transition ${roleCategoryFilter === cat ? 'bg-[#111315] text-[#FFFFFF] border-[#111315]' : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]'}">${cat === 'all' ? 'All Roles' : cat}</button>
+              <button onclick="setRoleCategoryFilter('${cat}')" class="filter-pill" aria-pressed="${roleCategoryFilter === cat}">${cat === 'all' ? 'All Roles' : cat}</button>
             `).join('')}
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            ${contacts.length === 0 ? `<div class="col-span-full p-5 text-center text-xs text-[var(--muted-foreground)] border border-dashed border-[var(--border)] rounded-lg">No contacts in this category yet. Click <strong>+ Add Person / Role</strong>.</div>` : contacts.map(c => `
-              <div class="p-4 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-2 text-xs">
+            ${contacts.length === 0 ? `<div class="col-span-full p-5 text-center text-xs text-[var(--muted-foreground)] border border-dashed border-[var(--border)] rounded-lg">No contacts in this category yet.</div>` : contacts.map(c => `
+              <div class="surface-inset p-4 space-y-2.5 text-xs">
                 <div class="flex items-start justify-between gap-2">
-                  <div>
+                  <div class="space-y-1 min-w-0">
                     <div class="flex flex-wrap items-center gap-1.5">
                       <span class="text-sm font-semibold">${esc(c.role)}</span>
-                      <span class="px-2 py-0.5 rounded soft-badge-neutral">${esc(c.category || 'General')}</span>
+                      <span class="badge soft-badge-neutral">${esc(c.category || 'General')}</span>
                     </div>
-                    <div class="text-sm text-[#CE1126] font-medium mt-0.5">${esc(c.name || 'Not assigned yet')}</div>
+                    <div class="text-sm font-medium text-[var(--foreground)]">${esc(c.name || 'Not assigned yet')}</div>
                   </div>
-                  <span class="px-2 py-0.5 rounded soft-badge-tt shrink-0">${esc(c.country || 'T&T')}</span>
+                  <span class="badge soft-badge-neutral shrink-0">${esc(c.country || 'T&T')}</span>
                 </div>
-                <div class="text-[var(--muted-foreground)] space-y-0.5">
+                <div class="text-[var(--muted-foreground)] space-y-0.5 leading-relaxed">
                   <div>${esc(c.phone || 'No phone logged')} ${c.email ? '· ' + esc(c.email) : ''}</div>
                   ${c.notes ? `<div>${esc(c.notes)}</div>` : ''}
                 </div>
-                <div class="flex justify-end gap-3 pt-2 border-t border-[var(--card-border)]">
-                  <button onclick="openContactModal('${c.id}')" class="text-[#CE1126] hover:underline font-medium cursor-pointer">Edit Name / Role</button>
-                  <button onclick="deleteContact('${c.id}')" class="text-[var(--error)] hover:underline cursor-pointer">Remove</button>
+                <div class="flex justify-end gap-4 pt-2 border-t border-[var(--card-border)]">
+                  <button onclick="openContactModal('${c.id}')" class="inline-action text-[#CE1126] hover:underline font-medium cursor-pointer">Edit Name / Role</button>
+                  <button onclick="deleteContact('${c.id}')" class="inline-action text-[var(--error)] hover:underline cursor-pointer">Remove</button>
                 </div>
               </div>
             `).join('')}
           </div>
         </section>
 
-        <!-- 3. QUICK-RENAME HEIRS (REPLACE CANNED NAMES IN ONE SHOT) -->
-        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- 3. QUICK-RENAME HEIRS (RESPONSIVE CARDS ON MOBILE, TABLE ON DESKTOP) -->
+        <section class="surface-card p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 class="text-sm font-semibold">3. Quick-Personalize Heir Names (${state.heirs.length})</h3>
-              <p class="text-xs text-[var(--muted-foreground)]">Swap out placeholder heir names right here while keeping all property mappings and alerts intact—or add new heirs.</p>
+              <h3 class="text-base font-semibold">3. Quick-Personalize Heir Names (${state.heirs.length})</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">Swap out placeholder heir names while keeping all property mappings and FIA/CRA alerts intact.</p>
             </div>
-            <button onclick="openHeirModal()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer">+ Add Heir</button>
+            <button onclick="openHeirModal()" class="ctrl-btn btn-tt-secondary shrink-0">+ Add Heir</button>
           </div>
 
           ${state.heirs.length === 0 ? `
-            <div class="p-5 text-center text-xs text-[var(--muted-foreground)] border border-dashed border-[var(--border)] rounded-lg">No heirs yet. Add heirs here or in the Heirs &amp; Bequest Map tab.</div>
+            <div class="p-5 text-center text-xs text-[var(--muted-foreground)] border border-dashed border-[var(--border)] rounded-lg">No heirs yet. Add heirs here or in Heirs &amp; Map.</div>
           ` : `
-            <form id="bulk-heirs-form" onsubmit="saveBulkHeirNames(event)" class="space-y-3">
-              <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                      <th class="py-2 pr-3 font-medium">Full Legal Name</th>
-                      <th class="py-2 pr-3 font-medium">Relationship</th>
-                      <th class="py-2 pr-3 font-medium">Country</th>
-                      <th class="py-2 font-medium">Citizenship</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-[var(--card-border)]">
-                    ${state.heirs.map(h => `
-                      <tr>
-                        <td class="py-2 pr-2"><input name="name_${h.id}" value="${esc(h.fullLegalName)}" required class="w-full min-w-[160px] px-2.5 py-1.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" /></td>
-                        <td class="py-2 pr-2"><input name="rel_${h.id}" value="${esc(h.relationship)}" class="w-full min-w-[110px] px-2.5 py-1.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" /></td>
-                        <td class="py-2 pr-2"><input name="ctry_${h.id}" value="${esc(h.countryOfResidence)}" class="w-full min-w-[120px] px-2.5 py-1.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" /></td>
-                        <td class="py-2">
-                          <select name="cit_${h.id}" class="px-2 py-1.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
-                            <option value="TT" ${h.citizenship === 'TT' ? 'selected' : ''}>T&amp;T Citizen</option>
-                            <option value="CARICOM" ${h.citizenship === 'CARICOM' ? 'selected' : ''}>CARICOM</option>
-                            <option value="Foreign" ${h.citizenship === 'Foreign' ? 'selected' : ''}>Foreign</option>
-                          </select>
-                        </td>
-                      </tr>
-                    `).join('')}
-                  </tbody>
-                </table>
+            <form id="bulk-heirs-form" onsubmit="saveBulkHeirNames(event)" class="space-y-4">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                ${state.heirs.map((h, i) => `
+                  <div class="surface-inset p-3.5 space-y-2.5 text-xs">
+                    <div class="flex items-center justify-between">
+                      <span class="font-semibold text-[var(--muted-foreground)]">Heir #${i + 1}</span>
+                      <span class="badge ${h.citizenship === 'TT' ? 'soft-badge-success' : h.citizenship === 'CARICOM' ? 'soft-badge-tt' : 'soft-badge-warning'}">${esc(h.citizenship)}</span>
+                    </div>
+                    <label class="block space-y-1">
+                      <span class="text-[var(--muted-foreground)]">Full Legal Name</span>
+                      <input name="name_${h.id}" value="${esc(h.fullLegalName)}" required class="ctrl-input" />
+                    </label>
+                    <div class="grid grid-cols-2 gap-2">
+                      <label class="block space-y-1">
+                        <span class="text-[var(--muted-foreground)]">Relationship</span>
+                        <input name="rel_${h.id}" value="${esc(h.relationship)}" class="ctrl-input" />
+                      </label>
+                      <label class="block space-y-1">
+                        <span class="text-[var(--muted-foreground)]">Citizenship</span>
+                        <select name="cit_${h.id}" class="ctrl-input">
+                          <option value="TT" ${h.citizenship === 'TT' ? 'selected' : ''}>T&amp;T Citizen</option>
+                          <option value="CARICOM" ${h.citizenship === 'CARICOM' ? 'selected' : ''}>CARICOM</option>
+                          <option value="Foreign" ${h.citizenship === 'Foreign' ? 'selected' : ''}>Foreign</option>
+                        </select>
+                      </label>
+                    </div>
+                    <label class="block space-y-1">
+                      <span class="text-[var(--muted-foreground)]">Country of Residence</span>
+                      <input name="ctry_${h.id}" value="${esc(h.countryOfResidence)}" class="ctrl-input" />
+                    </label>
+                  </div>
+                `).join('')}
               </div>
               <div class="flex justify-end">
-                <button type="submit" class="px-4 py-2 rounded-lg text-xs font-medium btn-tt-primary cursor-pointer">Save All Heir Names</button>
+                <button type="submit" class="ctrl-btn btn-tt-primary w-full sm:w-auto">Save All Heir Names</button>
               </div>
             </form>
           `}
@@ -1193,29 +1354,29 @@
       const phases = [
         { id: 'all', label: 'All Phases' },
         { id: 'prepare_ahead', label: '1. Prepare Ahead' },
-        { id: 'first_72h', label: '2. First 72 Hours & Travel' },
-        { id: 'tt_probate', label: '3. T&T Probate (Chap. 9:03)' },
+        { id: 'first_72h', label: '2. First 72 Hours' },
+        { id: 'tt_probate', label: '3. T&T Probate' },
         { id: 'cross_border_tax', label: '4. Canada / CRA Tax' }
       ];
       const filtered = state.tasks.filter(t => activePlaybookFilter === 'all' || t.phase === activePlaybookFilter);
       const doneCount = filtered.filter(t => t.status === 'done').length;
 
       return `
-        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+        <section class="surface-card p-4 sm:p-5 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 class="text-base font-semibold">Executor Playbook &amp; Statutory Checklists</h2>
               <p class="text-xs text-[var(--muted-foreground)]">Step-by-step guidance from pre-planning through Trinidad arrival, Supreme Court probate, and Canadian tax compliance.</p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center justify-between sm:justify-end gap-3">
               <span class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]">${doneCount}/${filtered.length} done</span>
-              <button onclick="openTaskModal()" class="px-3.5 py-2 rounded-lg text-xs font-medium btn-tt-primary cursor-pointer">+ Add Task</button>
+              <button onclick="openTaskModal()" class="ctrl-btn btn-tt-primary">+ Add Task</button>
             </div>
           </div>
 
-          <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <div class="tab-strip" role="group" aria-label="Filter playbook by phase">
             ${phases.map(ph => `
-              <button onclick="setPlaybookFilter('${ph.id}')" class="whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer transition ${activePlaybookFilter === ph.id ? 'bg-[#111315] text-[#FFFFFF] border-[#111315]' : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]'}">${ph.label}</button>
+              <button onclick="setPlaybookFilter('${ph.id}')" class="filter-pill" aria-pressed="${activePlaybookFilter === ph.id}">${ph.label}</button>
             `).join('')}
           </div>
 
@@ -1224,19 +1385,20 @@
               const prioCls = t.priority === 'critical' ? 'soft-badge-error' : t.priority === 'high' ? 'soft-badge-warning' : 'soft-badge-neutral';
               const phaseName = (phases.find(p => p.id === t.phase) || { label: t.phase }).label;
               return `
-                <div class="p-3.5 flex items-start gap-3">
-                  <input type="checkbox" ${t.status === 'done' ? 'checked' : ''} onchange="toggleTask('${t.id}')" class="mt-1 w-4 h-4 accent-[#CE1126] cursor-pointer shrink-0" aria-label="Mark ${esc(t.title)} complete" />
-                  <div class="flex-1 min-w-0 space-y-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <span class="text-sm font-medium ${t.status === 'done' ? 'line-through text-[var(--muted-foreground)]' : ''}">${esc(t.title)}</span>
-                      <span class="text-xs px-2 py-0.5 rounded ${prioCls}">${esc(t.priority)}</span>
-                      <span class="text-xs px-2 py-0.5 rounded soft-badge-neutral">${esc(phaseName)}</span>
+                <div class="p-4 flex items-start gap-3">
+                  <input type="checkbox" ${t.status === 'done' ? 'checked' : ''} onchange="toggleTask('${t.id}')" class="mt-0.5 w-5 h-5 accent-[#CE1126] cursor-pointer shrink-0" aria-label="Mark ${esc(t.title)} complete" />
+                  <div class="flex-1 min-w-0 space-y-1.5">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="text-sm font-medium leading-snug ${t.status === 'done' ? 'line-through text-[var(--muted-foreground)]' : ''}">${esc(t.title)}</span>
                     </div>
-                    <div class="text-xs text-[var(--muted-foreground)]">
-                      ${t.agency ? `<strong class="text-[var(--foreground)] font-medium">${esc(t.agency)}</strong> · ` : ''}${esc(t.notes || '')}
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="badge ${prioCls}">${esc(t.priority)}</span>
+                      <span class="badge soft-badge-neutral">${esc(phaseName)}</span>
+                      ${t.agency ? `<span class="text-xs font-medium text-[var(--foreground)]">${esc(t.agency)}</span>` : ''}
                     </div>
+                    ${t.notes ? `<div class="text-xs text-[var(--muted-foreground)] leading-relaxed">${esc(t.notes)}</div>` : ''}
                   </div>
-                  <button onclick="deleteTask('${t.id}')" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--error)] px-1.5 cursor-pointer" title="Delete task">×</button>
+                  <button onclick="deleteTask('${t.id}')" class="inline-action text-sm text-[var(--muted-foreground)] hover:text-[var(--error)] px-2 py-1 cursor-pointer" title="Delete task">×</button>
                 </div>
               `;
             }).join('')}
@@ -1253,42 +1415,48 @@
 
       const titleLabels = {
         old_law_deed: 'Old Law Deed',
-        rpo_certificate: 'RPO Certificate of Title',
+        rpo_certificate: 'RPO Certificate',
         leasehold: 'Leasehold',
         unknown: 'Unknown Title'
       };
 
+      const renderScopeBadge = (status) => status === 'form22_probate'
+        ? '<span class="badge soft-badge-tt">T&amp;T Form 22</span>'
+        : status === 'direct_beneficiary'
+        ? '<span class="badge soft-badge-success">Direct Beneficiary</span>'
+        : '<span class="badge soft-badge-warning">Foreign (Separate)</span>';
+
       return `
         <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
-            <div class="text-xs text-[var(--muted-foreground)]">Real Estate Gross Value</div>
-            <div class="text-lg font-semibold tabular-nums mt-1">${fmtTtd(totalPropTtd)}</div>
+          <div class="surface-card p-4">
+            <div class="text-xs text-[var(--muted-foreground)]">Real Estate Gross</div>
+            <div class="text-base sm:text-lg font-semibold tabular-nums mt-1">${fmtTtd(totalPropTtd)}</div>
             <div class="text-xs text-[var(--muted-foreground)] tabular-nums">${fmtCad(totalPropTtd * fx)}</div>
           </div>
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+          <div class="surface-card p-4">
             <div class="text-xs text-[var(--muted-foreground)]">Form 22 Local Total</div>
-            <div class="text-lg font-semibold tabular-nums mt-1">${fmtTtd(totalPropTtd + form22AssetsTtd)}</div>
-            <div class="text-xs text-[var(--muted-foreground)]">T&amp;T probate assets only</div>
+            <div class="text-base sm:text-lg font-semibold tabular-nums mt-1">${fmtTtd(totalPropTtd + form22AssetsTtd)}</div>
+            <div class="text-xs text-[var(--muted-foreground)]">T&amp;T probate only</div>
           </div>
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+          <div class="surface-card p-4">
             <div class="text-xs text-[var(--muted-foreground)]">Total Mortgages</div>
-            <div class="text-lg font-semibold tabular-nums mt-1">${fmtTtd(totalMortTtd)}</div>
-            <div class="text-xs text-[var(--muted-foreground)]">${state.properties.filter(p => p.hasTenants).length} tenanted property(ies)</div>
+            <div class="text-base sm:text-lg font-semibold tabular-nums mt-1">${fmtTtd(totalMortTtd)}</div>
+            <div class="text-xs text-[var(--muted-foreground)]">${state.properties.filter(p => p.hasTenants).length} tenanted</div>
           </div>
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
-            <div class="text-xs text-[var(--muted-foreground)]">Deeds &amp; PINs Verified</div>
-            <div class="text-lg font-semibold tabular-nums mt-1">${state.properties.filter(p => p.valuationPin).length}/${state.properties.length} PINs</div>
-            <div class="text-xs text-[var(--muted-foreground)]">${state.properties.filter(p => p.hasSurveyPlan).length}/${state.properties.length} survey plans</div>
+          <div class="surface-card p-4">
+            <div class="text-xs text-[var(--muted-foreground)]">PINs &amp; Surveys</div>
+            <div class="text-base sm:text-lg font-semibold tabular-nums mt-1">${state.properties.filter(p => p.valuationPin).length}/${state.properties.length} PINs</div>
+            <div class="text-xs text-[var(--muted-foreground)]">${state.properties.filter(p => p.hasSurveyPlan).length}/${state.properties.length} surveys</div>
           </div>
         </section>
 
-        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+        <section class="surface-card p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 class="text-base font-semibold">Trinidad &amp; Tobago Real Estate Register</h2>
               <p class="text-xs text-[var(--muted-foreground)]">Track title system (Old Law Deed vs. RPO), Valuation PINs, WASA/property tax, tenants, and CRA Date-of-Death ACB valuations.</p>
             </div>
-            <button onclick="openPropertyModal()" class="px-3.5 py-2 rounded-lg text-xs font-medium btn-tt-primary cursor-pointer">+ Add Property</button>
+            <button onclick="openPropertyModal()" class="ctrl-btn btn-tt-primary shrink-0">+ Add Property</button>
           </div>
 
           ${state.properties.length === 0 ? `
@@ -1301,16 +1469,16 @@
                 const linkedBequests = state.bequests.filter(b => b.assetType === 'property' && b.assetId === p.id);
                 const deedMissing = !p.originalDeedLocation || p.originalDeedLocation.toLowerCase().includes('missing') || p.originalDeedLocation.toLowerCase().includes('unknown');
                 return `
-                  <article class="rounded-xl bg-[var(--background)] border border-[var(--card-border)] p-4 space-y-3 flex flex-col justify-between">
-                    <div class="space-y-2.5">
-                      <div class="flex items-start justify-between gap-2">
-                        <div>
+                  <article class="surface-inset p-4 space-y-3 flex flex-col justify-between">
+                    <div class="space-y-3">
+                      <div class="flex items-start justify-between gap-3">
+                        <div class="space-y-1 min-w-0">
+                          <h3 class="text-sm font-semibold leading-snug">${esc(p.name)}</h3>
                           <div class="flex flex-wrap items-center gap-1.5">
-                            <h3 class="text-sm font-semibold">${esc(p.name)}</h3>
-                            <span class="text-xs px-2 py-0.5 rounded ${p.island === 'Tobago' ? 'soft-badge-warning' : 'soft-badge-neutral'}">${esc(p.island)}</span>
-                            <span class="text-xs px-2 py-0.5 rounded soft-badge-tt">${esc(titleLabels[p.titleType] || p.titleType)}</span>
+                            <span class="badge ${p.island === 'Tobago' ? 'soft-badge-warning' : 'soft-badge-neutral'}">${esc(p.island)}</span>
+                            <span class="badge soft-badge-tt">${esc(titleLabels[p.titleType] || p.titleType)}</span>
                           </div>
-                          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">${esc(p.address)} · ${p.acreage || '?'} acres · ${esc(p.useType.replace('_', ' '))}</p>
+                          <p class="text-xs text-[var(--muted-foreground)]">${esc(p.address)} · ${p.acreage || '?'} acres · ${esc(p.useType.replace('_', ' '))}</p>
                         </div>
                         <div class="text-right shrink-0">
                           <div class="text-sm font-semibold tabular-nums">${fmtTtd(p.estimatedValueTtd)}</div>
@@ -1318,33 +1486,33 @@
                         </div>
                       </div>
 
-                      <div class="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-[var(--card-border)]">
+                      <div class="grid grid-cols-2 gap-2 text-xs pt-2.5 border-t border-[var(--card-border)]">
                         <div><span class="text-[var(--muted-foreground)]">Deed / Folio:</span> <span class="font-mono">${esc(p.deedOrFolioNumber || 'Missing')}</span></div>
-                        <div><span class="text-[var(--muted-foreground)]">Valuation PIN:</span> <span class="font-mono ${p.valuationPin ? '' : 'text-[var(--warning)]'}">${esc(p.valuationPin || 'Missing')}</span></div>
+                        <div><span class="text-[var(--muted-foreground)]">PIN:</span> <span class="font-mono ${p.valuationPin ? '' : 'text-[var(--warning)]'}">${esc(p.valuationPin || 'Missing')}</span></div>
                         <div class="col-span-2"><span class="text-[var(--muted-foreground)]">Original Deed:</span> <span class="${deedMissing ? 'text-[var(--error)] font-medium' : ''}">${esc(p.originalDeedLocation || 'Not recorded')}</span></div>
                         <div><span class="text-[var(--muted-foreground)]">Property Tax:</span> <span class="capitalize">${esc(p.propertyTaxStatus)}</span></div>
-                        <div><span class="text-[var(--muted-foreground)]">Survey Plan:</span> ${p.hasSurveyPlan ? '<span class="text-[var(--success)]">Yes</span>' : '<span class="text-[var(--warning)]">No</span>'}</div>
-                        ${p.hasTenants ? `<div class="col-span-2 text-[#CE1126] font-medium">Tenanted · Rent: ${fmtTtd(p.monthlyRentTtd)}/mo ${p.mortgageBalanceTtd ? '· Mortgage: ' + fmtTtd(p.mortgageBalanceTtd) : ''}</div>` : ''}
+                        <div><span class="text-[var(--muted-foreground)]">Survey Plan:</span> ${p.hasSurveyPlan ? '<span class="text-[var(--success)] font-medium">Yes</span>' : '<span class="text-[var(--warning)] font-medium">No</span>'}</div>
+                        ${p.hasTenants ? `<div class="col-span-2 font-medium text-[var(--foreground)]">Tenanted · Rent: <span class="font-mono">${fmtTtd(p.monthlyRentTtd)}/mo</span> ${p.mortgageBalanceTtd ? '· Mortgage: <span class="font-mono">' + fmtTtd(p.mortgageBalanceTtd) + '</span>' : ''}</div>` : ''}
                       </div>
 
-                      <div class="pt-2 border-t border-[var(--card-border)] space-y-1">
+                      <div class="pt-2.5 border-t border-[var(--card-border)] space-y-1.5">
                         <div class="text-xs text-[var(--muted-foreground)]">Mapped Heirs (${linkedBequests.length}):</div>
                         <div class="flex flex-wrap gap-1.5">
-                          ${linkedBequests.length === 0 ? `<span class="text-xs text-[var(--warning)]">Unmapped — assign in Heirs tab</span>` : linkedBequests.map(b => {
+                          ${linkedBequests.length === 0 ? `<span class="text-xs text-[var(--warning)]">Unmapped — assign in Heirs &amp; Map</span>` : linkedBequests.map(b => {
                             const h = state.heirs.find(x => x.id === b.heirId);
                             if (!h) return '';
                             const fiaRisk = h.citizenship === 'Foreign' && (p.island === 'Tobago' || (Number(p.acreage) || 0) > 1);
-                            return `<span class="text-xs px-2 py-0.5 rounded ${fiaRisk ? 'soft-badge-error' : 'soft-badge-neutral'}">${esc(h.fullLegalName)} (${b.sharePercent || 100}%)${fiaRisk ? ' · FIA' : ''}</span>`;
+                            return `<span class="badge ${fiaRisk ? 'soft-badge-error' : 'soft-badge-neutral'}">${esc(h.fullLegalName)} (${b.sharePercent || 100}%)${fiaRisk ? ' · FIA' : ''}</span>`;
                           }).join('')}
                         </div>
                       </div>
                     </div>
 
                     <div class="flex items-center justify-between pt-2.5 border-t border-[var(--card-border)] text-xs">
-                      <span class="text-[var(--muted-foreground)]">CRA ACB Valuation: ${p.dateOfDeathValuationReady ? '<strong class="text-[var(--success)]">On File</strong>' : 'Pending (Post-Passing)'}</span>
-                      <div class="flex gap-2">
-                        <button onclick="openPropertyModal('${p.id}')" class="text-[#CE1126] hover:underline font-medium cursor-pointer">Edit</button>
-                        <button onclick="deleteProperty('${p.id}')" class="text-[var(--error)] hover:underline cursor-pointer">Delete</button>
+                      <span class="text-[var(--muted-foreground)]">CRA ACB: ${p.dateOfDeathValuationReady ? '<strong class="text-[var(--success)]">On File</strong>' : 'Post-Passing'}</span>
+                      <div class="flex gap-3">
+                        <button onclick="openPropertyModal('${p.id}')" class="inline-action text-[#CE1126] hover:underline font-medium cursor-pointer">Edit</button>
+                        <button onclick="deleteProperty('${p.id}')" class="inline-action text-[var(--error)] hover:underline cursor-pointer">Delete</button>
                       </div>
                     </div>
                   </article>
@@ -1354,48 +1522,69 @@
           `}
         </section>
 
-        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- FINANCIAL & PERSONAL ASSETS (CARD-FIRST ON MOBILE, TABLE ON TABLET/DESKTOP) -->
+        <section class="surface-card p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 class="text-sm font-semibold">Bank Accounts, Investments, Insurance &amp; Foreign Holdings</h3>
+              <h3 class="text-base font-semibold">Bank Accounts, Investments, Insurance &amp; Foreign Holdings</h3>
               <p class="text-xs text-[var(--muted-foreground)]">Clearly separates T&amp;T Form 22 probate assets from direct-beneficiary policies and non-T&amp;T accounts.</p>
             </div>
-            <button onclick="openAssetModal()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer">+ Add Asset</button>
+            <button onclick="openAssetModal()" class="ctrl-btn btn-tt-secondary shrink-0">+ Add Asset</button>
           </div>
 
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                  <th class="py-2 pr-3 font-medium">Asset</th>
-                  <th class="py-2 pr-3 font-medium">Institution</th>
-                  <th class="py-2 pr-3 font-medium">Jurisdiction</th>
-                  <th class="py-2 pr-3 font-medium">Probate Scope</th>
-                  <th class="py-2 pr-3 font-medium text-right">Est. Value</th>
-                  <th class="py-2 text-right font-medium">Action</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-[var(--card-border)]">
-                ${state.assets.length === 0 ? `<tr><td colspan="6" class="py-4 text-center text-[var(--muted-foreground)]">No financial or personal assets recorded yet.</td></tr>` : state.assets.map(a => {
-                  const scopeBadge = a.probateStatus === 'form22_probate'
-                    ? '<span class="px-2 py-0.5 rounded soft-badge-tt">T&amp;T Form 22</span>'
-                    : a.probateStatus === 'direct_beneficiary'
-                    ? '<span class="px-2 py-0.5 rounded soft-badge-success">Direct Beneficiary</span>'
-                    : '<span class="px-2 py-0.5 rounded soft-badge-warning">Foreign (Separate)</span>';
-                  return `
+          ${state.assets.length === 0 ? `
+            <div class="p-5 text-center text-xs text-[var(--muted-foreground)] border border-dashed border-[var(--border)] rounded-lg">No financial or personal assets recorded yet.</div>
+          ` : `
+            <!-- Mobile Stacked Cards (< md) -->
+            <div class="space-y-3 md:hidden">
+              ${state.assets.map(a => `
+                <div class="surface-inset p-3.5 space-y-2 text-xs">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="text-sm font-semibold leading-snug">${esc(a.name)}</div>
+                      <div class="text-[var(--muted-foreground)]">${esc(a.institution)} · ${esc(a.category)}</div>
+                    </div>
+                    <div class="text-sm font-mono font-semibold tabular-nums shrink-0">${fmtTtd(a.estimatedValueTtd)}</div>
+                  </div>
+                  <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--card-border)]">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      ${renderScopeBadge(a.probateStatus)}
+                      <span class="badge soft-badge-neutral">${esc(a.jurisdiction)}</span>
+                    </div>
+                    <button onclick="deleteAsset('${a.id}')" class="inline-action text-[var(--error)] hover:underline cursor-pointer">Delete</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- Tablet/Desktop Table (md+) -->
+            <div class="hidden md:block overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                    <th class="py-2.5 pr-3 font-medium">Asset</th>
+                    <th class="py-2.5 pr-3 font-medium">Institution</th>
+                    <th class="py-2.5 pr-3 font-medium">Jurisdiction</th>
+                    <th class="py-2.5 pr-3 font-medium">Probate Scope</th>
+                    <th class="py-2.5 pr-3 font-medium text-right">Est. Value</th>
+                    <th class="py-2.5 text-right font-medium">Action</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--card-border)]">
+                  ${state.assets.map(a => `
                     <tr>
-                      <td class="py-2.5 pr-3"><div class="font-medium">${esc(a.name)}</div><div class="text-[var(--muted-foreground)]">${esc(a.category)}</div></td>
-                      <td class="py-2.5 pr-3 text-[var(--muted-foreground)]">${esc(a.institution)}</td>
-                      <td class="py-2.5 pr-3">${esc(a.jurisdiction)}</td>
-                      <td class="py-2.5 pr-3">${scopeBadge}</td>
-                      <td class="py-2.5 pr-3 text-right font-mono tabular-nums">${fmtTtd(a.estimatedValueTtd)}</td>
-                      <td class="py-2.5 text-right"><button onclick="deleteAsset('${a.id}')" class="text-[var(--error)] hover:underline cursor-pointer">Delete</button></td>
+                      <td class="py-3 pr-3"><div class="font-medium text-sm">${esc(a.name)}</div><div class="text-[var(--muted-foreground)]">${esc(a.category)}</div></td>
+                      <td class="py-3 pr-3 text-[var(--muted-foreground)]">${esc(a.institution)}</td>
+                      <td class="py-3 pr-3">${esc(a.jurisdiction)}</td>
+                      <td class="py-3 pr-3">${renderScopeBadge(a.probateStatus)}</td>
+                      <td class="py-3 pr-3 text-right font-mono tabular-nums font-medium">${fmtTtd(a.estimatedValueTtd)}</td>
+                      <td class="py-3 text-right"><button onclick="deleteAsset('${a.id}')" class="inline-action text-[var(--error)] hover:underline cursor-pointer">Delete</button></td>
                     </tr>
-                  `;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
         </section>
       `;
     }
@@ -1407,72 +1596,107 @@
         return matchQ && matchC;
       });
 
+      const getBequestRowData = (b) => {
+        const prop = b.assetType === 'property' ? state.properties.find(p => p.id === b.assetId) : null;
+        const assetLabel = b.assetType === 'property' ? (prop ? prop.name : 'Removed property') : 'Estate Residue / General';
+        const heir = state.heirs.find(h => h.id === b.heirId);
+        let flag = '<span class="badge soft-badge-success">Clear</span>';
+        if (prop && heir) {
+          if (heir.citizenship === 'Foreign' && (prop.island === 'Tobago' || (Number(prop.acreage) || 0) > 1)) {
+            flag = '<span class="badge soft-badge-error">FIA Licence Risk</span>';
+          } else if (heir.countryOfResidence.toLowerCase().includes('canada')) {
+            flag = '<span class="badge soft-badge-warning">CRA ACB / T1135</span>';
+          }
+        }
+        return { prop, assetLabel, heir, flag };
+      };
+
       return `
-        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- BEQUEST MAP (CARD-FIRST ON MOBILE, STRUCTURED TABLE ON MD+) -->
+        <section class="surface-card p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 class="text-base font-semibold">Property-to-Heir Bequest Map ("Who Gets What")</h2>
               <p class="text-xs text-[var(--muted-foreground)]">Spot co-ownership clusters, missing allocations, and Trinidad &amp; Tobago Foreign Investment Act triggers at a glance.</p>
             </div>
-            <button onclick="openBequestModal()" class="px-3.5 py-2 rounded-lg text-xs font-medium btn-tt-primary cursor-pointer">+ Map Bequest</button>
+            <button onclick="openBequestModal()" class="ctrl-btn btn-tt-primary shrink-0">+ Map Bequest</button>
           </div>
 
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                  <th class="py-2 pr-3 font-medium">Property / Estate Item</th>
-                  <th class="py-2 pr-3 font-medium">Heir</th>
-                  <th class="py-2 pr-3 font-medium">Share</th>
-                  <th class="py-2 pr-3 font-medium">Cross-Border Check</th>
-                  <th class="py-2 pr-3 font-medium">Notes</th>
-                  <th class="py-2 text-right font-medium">Action</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-[var(--card-border)]">
-                ${state.bequests.length === 0 ? `<tr><td colspan="6" class="py-4 text-center text-[var(--muted-foreground)]">No bequest mappings yet. Click + Map Bequest to link heirs to properties or residue.</td></tr>` : state.bequests.map(b => {
-                  const prop = b.assetType === 'property' ? state.properties.find(p => p.id === b.assetId) : null;
-                  const assetLabel = b.assetType === 'property' ? (prop ? prop.name : 'Removed property') : 'Estate Residue / General';
-                  const heir = state.heirs.find(h => h.id === b.heirId);
-                  let flag = '<span class="px-2 py-0.5 rounded soft-badge-success">Clear</span>';
-                  if (prop && heir) {
-                    if (heir.citizenship === 'Foreign' && (prop.island === 'Tobago' || (Number(prop.acreage) || 0) > 1)) {
-                      flag = '<span class="px-2 py-0.5 rounded soft-badge-error">FIA Licence Risk</span>';
-                    } else if (heir.countryOfResidence.toLowerCase().includes('canada')) {
-                      flag = '<span class="px-2 py-0.5 rounded soft-badge-warning">CRA ACB / T1135</span>';
-                    }
-                  }
-                  return `
-                    <tr>
-                      <td class="py-2.5 pr-3 font-medium">${esc(assetLabel)}</td>
-                      <td class="py-2.5 pr-3">${heir ? `${esc(heir.fullLegalName)} <span class="text-[var(--muted-foreground)]">(${esc(heir.citizenship)})</span>` : 'Unknown'}</td>
-                      <td class="py-2.5 pr-3 font-mono tabular-nums">${b.sharePercent ? b.sharePercent + '%' : 'Specific'}</td>
-                      <td class="py-2.5 pr-3">${flag}</td>
-                      <td class="py-2.5 pr-3 text-[var(--muted-foreground)]">${esc(b.conditions || '')}</td>
-                      <td class="py-2.5 text-right"><button onclick="deleteBequest('${b.id}')" class="text-[var(--error)] hover:underline cursor-pointer">Remove</button></td>
-                    </tr>
-                  `;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
+          ${state.bequests.length === 0 ? `
+            <div class="p-5 text-center text-xs text-[var(--muted-foreground)] border border-dashed border-[var(--border)] rounded-lg">No bequest mappings yet. Click + Map Bequest to link heirs to properties or residue.</div>
+          ` : `
+            <!-- Mobile Stacked Cards (< md) -->
+            <div class="space-y-3 md:hidden">
+              ${state.bequests.map(b => {
+                const { assetLabel, heir, flag } = getBequestRowData(b);
+                return `
+                  <div class="surface-inset p-3.5 space-y-2 text-xs">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="text-sm font-semibold leading-snug">${esc(assetLabel)}</div>
+                        <div class="text-[var(--muted-foreground)] mt-0.5">${heir ? esc(heir.fullLegalName) + ' (' + esc(heir.citizenship) + ')' : 'Unknown'}</div>
+                      </div>
+                      <span class="font-mono font-semibold text-sm tabular-nums shrink-0">${b.sharePercent ? b.sharePercent + '%' : 'Specific'}</span>
+                    </div>
+                    ${b.conditions ? `<div class="text-[var(--muted-foreground)] leading-relaxed">${esc(b.conditions)}</div>` : ''}
+                    <div class="flex items-center justify-between gap-2 pt-2 border-t border-[var(--card-border)]">
+                      ${flag}
+                      <button onclick="deleteBequest('${b.id}')" class="inline-action text-[var(--error)] hover:underline cursor-pointer">Remove</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- Tablet/Desktop Table (md+) -->
+            <div class="hidden md:block overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                    <th class="py-2.5 pr-3 font-medium">Property / Estate Item</th>
+                    <th class="py-2.5 pr-3 font-medium">Heir</th>
+                    <th class="py-2.5 pr-3 font-medium">Share</th>
+                    <th class="py-2.5 pr-3 font-medium">Cross-Border Check</th>
+                    <th class="py-2.5 pr-3 font-medium">Notes</th>
+                    <th class="py-2.5 text-right font-medium">Action</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--card-border)]">
+                  ${state.bequests.map(b => {
+                    const { assetLabel, heir, flag } = getBequestRowData(b);
+                    return `
+                      <tr>
+                        <td class="py-3 pr-3 font-medium">${esc(assetLabel)}</td>
+                        <td class="py-3 pr-3">${heir ? `${esc(heir.fullLegalName)} <span class="text-[var(--muted-foreground)]">(${esc(heir.citizenship)})</span>` : 'Unknown'}</td>
+                        <td class="py-3 pr-3 font-mono tabular-nums">${b.sharePercent ? b.sharePercent + '%' : 'Specific'}</td>
+                        <td class="py-3 pr-3">${flag}</td>
+                        <td class="py-3 pr-3 text-[var(--muted-foreground)]">${esc(b.conditions || '')}</td>
+                        <td class="py-3 text-right"><button onclick="deleteBequest('${b.id}')" class="inline-action text-[var(--error)] hover:underline cursor-pointer">Remove</button></td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
         </section>
 
-        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <!-- HEIR DIRECTORY -->
+        <section class="surface-card p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div>
-              <h3 class="text-sm font-semibold">Heir Directory (${state.heirs.length} total)</h3>
+              <h3 class="text-base font-semibold">Heir Directory (${state.heirs.length} total)</h3>
               <p class="text-xs text-[var(--muted-foreground)]">Track legal names, residence, citizenship status, and verified IDs across a large heir group.</p>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <input id="heir-search-input" type="search" value="${esc(heirSearch)}" oninput="updateHeirSearch(this.value)" placeholder="Search heirs or country..." class="px-3 py-1.5 text-xs rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
-              <select onchange="updateHeirCitizenFilter(this.value)" class="px-2.5 py-1.5 text-xs rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+              <input id="heir-search-input" type="search" value="${esc(heirSearch)}" oninput="updateHeirSearch(this.value)" placeholder="Search heirs or country..." class="ctrl-input sm:w-48" />
+              <select onchange="updateHeirCitizenFilter(this.value)" class="ctrl-input sm:w-40">
                 <option value="all" ${heirCitizenFilter === 'all' ? 'selected' : ''}>All Citizenships</option>
                 <option value="TT" ${heirCitizenFilter === 'TT' ? 'selected' : ''}>T&amp;T Citizen</option>
                 <option value="CARICOM" ${heirCitizenFilter === 'CARICOM' ? 'selected' : ''}>CARICOM</option>
                 <option value="Foreign" ${heirCitizenFilter === 'Foreign' ? 'selected' : ''}>Foreign National</option>
               </select>
-              <button onclick="openHeirModal()" class="px-3.5 py-1.5 rounded-lg text-xs font-medium btn-tt-primary cursor-pointer">+ Add Heir</button>
+              <button onclick="openHeirModal()" class="ctrl-btn btn-tt-primary shrink-0">+ Add Heir</button>
             </div>
           </div>
 
@@ -1481,24 +1705,24 @@
               const count = state.bequests.filter(b => b.heirId === h.id).length;
               const citCls = h.citizenship === 'TT' ? 'soft-badge-success' : h.citizenship === 'CARICOM' ? 'soft-badge-tt' : 'soft-badge-warning';
               return `
-                <div class="p-3.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-2">
+                <div class="surface-inset p-4 space-y-2.5">
                   <div class="flex items-start justify-between gap-2">
-                    <div>
-                      <div class="text-sm font-semibold">${esc(h.fullLegalName)}</div>
-                      <div class="text-xs text-[var(--muted-foreground)]">${esc(h.relationship)} · ${esc(h.countryOfResidence)}</div>
+                    <div class="min-w-0">
+                      <div class="text-sm font-semibold leading-snug">${esc(h.fullLegalName)}</div>
+                      <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${esc(h.relationship)} · ${esc(h.countryOfResidence)}</div>
                     </div>
-                    <span class="text-xs px-2 py-0.5 rounded shrink-0 ${citCls}">${esc(h.citizenship)}</span>
+                    <span class="badge shrink-0 ${citCls}">${esc(h.citizenship)}</span>
                   </div>
                   <div class="text-xs text-[var(--muted-foreground)] space-y-0.5">
                     <div>${esc(h.phone || 'No phone')} ${h.prefersWhatsApp ? '· WhatsApp' : ''}</div>
                     <div class="truncate">${esc(h.email || 'No email')}</div>
                   </div>
-                  <div class="flex items-center justify-between pt-2 border-t border-[var(--card-border)] text-xs">
-                    <button onclick="toggleHeirVerified('${h.id}')" class="cursor-pointer ${h.idVerified ? 'text-[var(--success)] font-medium' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">${h.idVerified ? '✓ Legal ID Verified' : '○ Verify Legal ID'}</button>
-                    <div class="flex items-center gap-2">
+                  <div class="flex items-center justify-between pt-2.5 border-t border-[var(--card-border)] text-xs">
+                    <button onclick="toggleHeirVerified('${h.id}')" class="inline-action cursor-pointer ${h.idVerified ? 'text-[var(--success)] font-medium' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">${h.idVerified ? '✓ ID Verified' : '○ Verify ID'}</button>
+                    <div class="flex items-center gap-3">
                       <span class="text-[var(--muted-foreground)]">${count} item(s)</span>
-                      <button onclick="openHeirModal('${h.id}')" class="text-[#CE1126] hover:underline font-medium cursor-pointer">Edit</button>
-                      <button onclick="deleteHeir('${h.id}')" class="text-[var(--error)] hover:underline cursor-pointer">×</button>
+                      <button onclick="openHeirModal('${h.id}')" class="inline-action text-[#CE1126] hover:underline font-medium cursor-pointer">Edit</button>
+                      <button onclick="deleteHeir('${h.id}')" class="inline-action text-[var(--error)] hover:underline cursor-pointer">×</button>
                     </div>
                   </div>
                 </div>
@@ -1514,30 +1738,30 @@
         { id: 'all', label: 'All Folders' },
         { id: 'will', label: 'Will & Authority' },
         { id: 'property_deed', label: 'Deeds & Surveys' },
-        { id: 'valuation_tax', label: 'Valuations, PINs & Tax' },
-        { id: 'vital_id', label: 'Vital Records & IDs' },
-        { id: 'financial', label: 'Financial & Insurance' },
-        { id: 'apostille_court', label: 'Apostilles & Court Grants' }
+        { id: 'valuation_tax', label: 'Valuations & Tax' },
+        { id: 'vital_id', label: 'Vital Records' },
+        { id: 'financial', label: 'Financial' },
+        { id: 'apostille_court', label: 'Apostilles & Court' }
       ];
       const docs = state.documents.filter(d => vaultCategoryFilter === 'all' || d.category === vaultCategoryFilter);
       const missingCount = state.documents.filter(d => d.digitalStatus === 'missing').length;
 
       return `
-        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+        <section class="surface-card p-4 sm:p-5 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 class="text-base font-semibold">Local Encrypted Document Vault</h2>
               <p class="text-xs text-[var(--muted-foreground)]">Attach real scanned PDFs/images locally inside your browser's IndexedDB (AES-256-GCM encrypted when locked). Never leaves your device.</p>
             </div>
-            <div class="flex items-center gap-2">
-              <span class="text-xs px-2.5 py-1 rounded ${missingCount ? 'soft-badge-warning' : 'soft-badge-success'}">${missingCount} scan(s) missing</span>
-              <button onclick="openDocModal()" class="px-3.5 py-2 rounded-lg text-xs font-medium btn-tt-primary cursor-pointer">+ Add Document</button>
+            <div class="flex items-center justify-between sm:justify-end gap-2">
+              <span class="badge ${missingCount ? 'soft-badge-warning' : 'soft-badge-success'}">${missingCount} scan(s) missing</span>
+              <button onclick="openDocModal()" class="ctrl-btn btn-tt-primary">+ Add Document</button>
             </div>
           </div>
 
-          <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <div class="tab-strip" role="group" aria-label="Filter documents by folder">
             ${cats.map(c => `
-              <button onclick="setVaultFilter('${c.id}')" class="whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer transition ${vaultCategoryFilter === c.id ? 'bg-[#111315] text-[#FFFFFF] border-[#111315]' : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]'}">${c.label}</button>
+              <button onclick="setVaultFilter('${c.id}')" class="filter-pill" aria-pressed="${vaultCategoryFilter === c.id}">${c.label}</button>
             `).join('')}
           </div>
 
@@ -1545,8 +1769,8 @@
             ${docs.length === 0 ? `<div class="col-span-full p-6 text-center text-xs text-[var(--muted-foreground)] border border-dashed border-[var(--border)] rounded-lg">No documents in this category yet.</div>` : docs.map(d => {
               const prop = d.linkedPropertyId ? state.properties.find(p => p.id === d.linkedPropertyId) : null;
               const statusBadge = d.digitalStatus === 'missing'
-                ? '<span class="px-2 py-0.5 rounded soft-badge-error">Scan Missing</span>'
-                : '<span class="px-2 py-0.5 rounded soft-badge-success">Digital Copy On Device</span>';
+                ? '<span class="badge soft-badge-error">Scan Missing</span>'
+                : '<span class="badge soft-badge-success">On Device</span>';
               const apLabel = {
                 not_required: '',
                 needs_notary: 'Needs CA Notary',
@@ -1555,10 +1779,10 @@
                 received_in_tt: 'Received in T&T'
               }[d.apostilleStatus || 'not_required'];
               return `
-                <div class="p-4 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-2.5">
+                <div class="surface-inset p-4 space-y-2.5">
                   <div class="flex items-start justify-between gap-2">
                     <div class="space-y-0.5 min-w-0">
-                      <div class="text-sm font-semibold truncate">${esc(d.title)}</div>
+                      <div class="text-sm font-semibold leading-snug">${esc(d.title)}</div>
                       <div class="text-xs text-[var(--muted-foreground)]">${prop ? 'Property: ' + esc(prop.name) : esc((cats.find(c => c.id === d.category) || {}).label || d.category)}</div>
                     </div>
                     ${statusBadge}
@@ -1566,21 +1790,21 @@
                   <div class="text-xs space-y-1">
                     <div><span class="text-[var(--muted-foreground)]">Physical Original:</span> ${esc(d.physicalOriginalLocation || 'Not logged')}</div>
                     ${d.expiryDate ? `<div><span class="text-[var(--muted-foreground)]">Expiry:</span> <span class="font-mono">${esc(d.expiryDate)}</span></div>` : ''}
-                    ${apLabel ? `<div><span class="text-[var(--muted-foreground)]">Cross-Border Transit:</span> <span class="px-2 py-0.5 rounded soft-badge-tt">${esc(apLabel)}</span></div>` : ''}
+                    ${apLabel ? `<div><span class="text-[var(--muted-foreground)]">Transit:</span> <span class="badge soft-badge-tt">${esc(apLabel)}</span></div>` : ''}
                     ${d.attachedFileName ? `<div class="text-[var(--success)]">File attached: <span class="font-mono">${esc(d.attachedFileName)}</span></div>` : ''}
-                    ${d.notes ? `<div class="text-[var(--muted-foreground)]">${esc(d.notes)}</div>` : ''}
+                    ${d.notes ? `<div class="text-[var(--muted-foreground)] leading-relaxed">${esc(d.notes)}</div>` : ''}
                   </div>
-                  <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--card-border)] text-xs">
-                    <div class="flex items-center gap-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[var(--card-border)] text-xs">
+                    <div class="flex items-center gap-3">
                       <label class="text-[#CE1126] font-medium hover:underline cursor-pointer">
                         ${d.attachedFileName ? 'Replace Scan' : 'Attach Local File'}
                         <input type="file" class="hidden" onchange="handleAttachFile('${d.id}', this)" />
                       </label>
-                      ${d.attachedFileName ? `<button onclick="downloadAttachedFile('${d.id}')" class="text-[var(--foreground)] underline cursor-pointer">Open / Download</button>` : ''}
+                      ${d.attachedFileName ? `<button onclick="downloadAttachedFile('${d.id}')" class="inline-action text-[var(--foreground)] underline cursor-pointer">Download</button>` : ''}
                     </div>
-                    <div class="flex items-center gap-2">
-                      <button onclick="openDocModal('${d.id}')" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Edit</button>
-                      <button onclick="deleteDoc('${d.id}')" class="text-[var(--error)] hover:underline cursor-pointer">Delete</button>
+                    <div class="flex items-center gap-3">
+                      <button onclick="openDocModal('${d.id}')" class="inline-action text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Edit</button>
+                      <button onclick="deleteDoc('${d.id}')" class="inline-action text-[var(--error)] hover:underline cursor-pointer">Delete</button>
                     </div>
                   </div>
                 </div>
@@ -1599,82 +1823,111 @@
       const capitalCad = state.ledger.filter(e => e.taxClassification === 'estate_capital').reduce((s, e) => s + toCad(e), 0);
 
       return `
-        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="surface-card p-4">
             <div class="text-xs text-[var(--muted-foreground)]">Executor Reimbursable</div>
             <div class="text-lg font-semibold tabular-nums mt-1">${fmtCad(reimbursableCad)}</div>
-            <div class="text-xs text-[var(--muted-foreground)]">Travel, legal, searches, couriers</div>
+            <div class="text-xs text-[var(--muted-foreground)]">Travel, legal, searches</div>
           </div>
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
-            <div class="text-xs text-[var(--muted-foreground)]">Post-Death Income (Taxable)</div>
+          <div class="surface-card p-4">
+            <div class="text-xs text-[var(--muted-foreground)]">Post-Death Income</div>
             <div class="text-lg font-semibold tabular-nums mt-1">${fmtCad(incomeCad)}</div>
-            <div class="text-xs text-[var(--muted-foreground)]">Rent / dividends — BIR &amp; CRA</div>
+            <div class="text-xs text-[var(--muted-foreground)]">Rent / dividends (BIR &amp; CRA)</div>
           </div>
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
-            <div class="text-xs text-[var(--muted-foreground)]">Estate Capital Movements</div>
+          <div class="surface-card p-4">
+            <div class="text-xs text-[var(--muted-foreground)]">Estate Capital</div>
             <div class="text-lg font-semibold tabular-nums mt-1">${fmtCad(capitalCad)}</div>
-            <div class="text-xs text-[var(--muted-foreground)]">Kept separate from income</div>
+            <div class="text-xs text-[var(--muted-foreground)]">Separate from income</div>
           </div>
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col justify-between">
-            <label for="fx-input" class="text-xs text-[var(--muted-foreground)]">Reference FX (1 TTD → CAD)</label>
-            <div class="flex items-center gap-2 mt-1">
-              <input id="fx-input" type="number" step="0.001" value="${fx}" onchange="updateFxRate(this.value)" class="w-24 px-2.5 py-1 text-sm font-mono rounded bg-[var(--background)] border border-[var(--border)]" />
+          <div class="surface-card p-4 flex flex-col justify-between gap-1">
+            <label for="fx-input" class="text-xs text-[var(--muted-foreground)]">FX (1 TTD → CAD)</label>
+            <div class="flex items-center gap-2">
+              <input id="fx-input" type="number" step="0.001" value="${fx}" onchange="updateFxRate(this.value)" class="ctrl-input font-mono !w-24" />
               <span class="text-xs text-[var(--muted-foreground)]">CA$</span>
             </div>
           </div>
         </section>
 
-        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- DUAL-CURRENCY LEDGER (CARD-FIRST ON MOBILE, TABLE ON MD+) -->
+        <section class="surface-card p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 class="text-base font-semibold">TTD / CAD Estate Accounting Ledger</h2>
               <p class="text-xs text-[var(--muted-foreground)]">Separates estate capital, post-death income, and out-of-pocket executor expenses for reimbursement.</p>
             </div>
-            <button onclick="openLedgerModal()" class="px-3.5 py-2 rounded-lg text-xs font-medium btn-tt-primary cursor-pointer">+ Log Entry</button>
+            <button onclick="openLedgerModal()" class="ctrl-btn btn-tt-primary shrink-0">+ Log Entry</button>
           </div>
 
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                  <th class="py-2 pr-3 font-medium">Date</th>
-                  <th class="py-2 pr-3 font-medium">Description</th>
-                  <th class="py-2 pr-3 font-medium">Classification</th>
-                  <th class="py-2 pr-3 font-medium text-right">Original</th>
-                  <th class="py-2 pr-3 font-medium text-right">CAD Equiv.</th>
-                  <th class="py-2 text-right font-medium">Action</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-[var(--card-border)]">
-                ${state.ledger.length === 0 ? `<tr><td colspan="6" class="py-4 text-center text-[var(--muted-foreground)]">No ledger entries logged yet.</td></tr>` : state.ledger.map(e => `
-                  <tr>
-                    <td class="py-2.5 pr-3 font-mono">${esc(e.date)}</td>
-                    <td class="py-2.5 pr-3 font-medium">${esc(e.description)}</td>
-                    <td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded soft-badge-neutral">${esc(e.taxClassification.replace(/_/g, ' '))}</span></td>
-                    <td class="py-2.5 pr-3 text-right font-mono tabular-nums">${e.currency === 'TTD' ? fmtTtd(e.amount) : fmtCad(e.amount)}</td>
-                    <td class="py-2.5 pr-3 text-right font-mono tabular-nums">${fmtCad(toCad(e))}</td>
-                    <td class="py-2.5 text-right"><button onclick="deleteLedgerEntry('${e.id}')" class="text-[var(--error)] hover:underline cursor-pointer">Delete</button></td>
+          ${state.ledger.length === 0 ? `
+            <div class="p-5 text-center text-xs text-[var(--muted-foreground)] border border-dashed border-[var(--border)] rounded-lg">No ledger entries logged yet.</div>
+          ` : `
+            <!-- Mobile Cards (< md) -->
+            <div class="space-y-3 md:hidden">
+              ${state.ledger.map(e => `
+                <div class="surface-inset p-3.5 space-y-2 text-xs">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="text-sm font-semibold leading-snug">${esc(e.description)}</div>
+                      <div class="font-mono text-[var(--muted-foreground)] mt-0.5">${esc(e.date)}</div>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <div class="text-sm font-mono font-semibold tabular-nums">${e.currency === 'TTD' ? fmtTtd(e.amount) : fmtCad(e.amount)}</div>
+                      <div class="font-mono text-[var(--muted-foreground)] tabular-nums">${fmtCad(toCad(e))}</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between gap-2 pt-2 border-t border-[var(--card-border)]">
+                    <span class="badge soft-badge-neutral">${esc(e.taxClassification.replace(/_/g, ' '))}</span>
+                    <button onclick="deleteLedgerEntry('${e.id}')" class="inline-action text-[var(--error)] hover:underline cursor-pointer">Delete</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- Tablet/Desktop Table (md+) -->
+            <div class="hidden md:block overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                    <th class="py-2.5 pr-3 font-medium">Date</th>
+                    <th class="py-2.5 pr-3 font-medium">Description</th>
+                    <th class="py-2.5 pr-3 font-medium">Classification</th>
+                    <th class="py-2.5 pr-3 font-medium text-right">Original</th>
+                    <th class="py-2.5 pr-3 font-medium text-right">CAD Equiv.</th>
+                    <th class="py-2.5 text-right font-medium">Action</th>
                   </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody class="divide-y divide-[var(--card-border)]">
+                  ${state.ledger.map(e => `
+                    <tr>
+                      <td class="py-3 pr-3 font-mono">${esc(e.date)}</td>
+                      <td class="py-3 pr-3 font-medium">${esc(e.description)}</td>
+                      <td class="py-3 pr-3"><span class="badge soft-badge-neutral">${esc(e.taxClassification.replace(/_/g, ' '))}</span></td>
+                      <td class="py-3 pr-3 text-right font-mono tabular-nums">${e.currency === 'TTD' ? fmtTtd(e.amount) : fmtCad(e.amount)}</td>
+                      <td class="py-3 pr-3 text-right font-mono tabular-nums font-medium">${fmtCad(toCad(e))}</td>
+                      <td class="py-3 text-right"><button onclick="deleteLedgerEntry('${e.id}')" class="inline-action text-[var(--error)] hover:underline cursor-pointer">Delete</button></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
         </section>
 
-        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- AGENCY HANDOFF TRACKER -->
+        <section class="surface-card p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 class="text-sm font-semibold">Trinidad &amp; Tobago Agency &amp; Courier Handoff Tracker</h3>
+              <h3 class="text-base font-semibold">Trinidad &amp; Tobago Agency &amp; Courier Handoffs</h3>
               <p class="text-xs text-[var(--muted-foreground)]">Track filing reference numbers, apostilles, and courier tracking across local T&amp;T institutions.</p>
             </div>
-            <button onclick="openAgencyModal()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer">+ Add Agency Track</button>
+            <button onclick="openAgencyModal()" class="ctrl-btn btn-tt-secondary shrink-0">+ Add Agency Track</button>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             ${state.agencies.map(ag => `
-              <div class="p-3.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-1.5 text-xs">
-                <div class="flex items-start justify-between gap-2">
-                  <div class="font-semibold text-sm">${esc(ag.agency)}</div>
-                  <select onchange="updateAgencyStatus('${ag.id}', this.value)" class="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-xs cursor-pointer">
+              <div class="surface-inset p-4 space-y-2.5 text-xs">
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                  <div class="font-semibold text-sm leading-snug">${esc(ag.agency)}</div>
+                  <select onchange="updateAgencyStatus('${ag.id}', this.value)" class="ctrl-input sm:!w-40 sm:!min-h-[34px] shrink-0">
                     <option value="not_started" ${ag.status === 'not_started' ? 'selected' : ''}>Not Started</option>
                     <option value="in_progress" ${ag.status === 'in_progress' ? 'selected' : ''}>In Progress</option>
                     <option value="waiting" ${ag.status === 'waiting' ? 'selected' : ''}>Waiting on Agency</option>
@@ -1683,7 +1936,7 @@
                 </div>
                 <div><span class="text-[var(--muted-foreground)]">Purpose:</span> ${esc(ag.purpose)}</div>
                 <div><span class="text-[var(--muted-foreground)]">Ref / Courier #:</span> <span class="font-mono">${esc(ag.reference || '—')} ${ag.courierTracking ? '· ' + esc(ag.courierTracking) : ''}</span></div>
-                ${ag.notes ? `<div class="text-[var(--muted-foreground)]">${esc(ag.notes)}</div>` : ''}
+                ${ag.notes ? `<div class="text-[var(--muted-foreground)] leading-relaxed">${esc(ag.notes)}</div>` : ''}
               </div>
             `).join('')}
           </div>
@@ -1755,6 +2008,7 @@
     }
 
     window.switchTab = (tab) => { activeTab = tab; renderAll(); };
+    window.setAlertFilter = (sev) => { alertSeverityFilter = sev; renderAll(); };
     window.setPlaybookFilter = (f) => { activePlaybookFilter = f; renderAll(); };
     window.setRoleCategoryFilter = (cat) => { roleCategoryFilter = cat; renderAll(); };
     window.updateHeirSearch = (v) => { heirSearch = v; renderAll(); const el = document.getElementById('heir-search-input'); if (el) { el.focus(); el.setSelectionRange(v.length, v.length); } };
@@ -1884,14 +2138,14 @@
       openModal(editId ? 'Edit Person / Role' : 'Add Person or Role', 'Pick a preset role or type any custom role in the estate process', `
         <form id="contact-form" class="space-y-3 text-xs">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label class="block">Role Title
-              <input name="role" list="preset-roles" value="${esc(c.role)}" required placeholder="Select or type any role..." class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+            <label class="block space-y-1">Role Title
+              <input name="role" list="preset-roles" value="${esc(c.role)}" required placeholder="Select or type any role..." class="ctrl-input" />
               <datalist id="preset-roles">
                 ${PRESET_ROLES.map(r => `<option value="${esc(r)}"></option>`).join('')}
               </datalist>
             </label>
-            <label class="block">Category
-              <select name="category" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <label class="block space-y-1">Category
+              <select name="category" class="ctrl-input">
                 <option value="Legal & Court" ${c.category === 'Legal & Court' ? 'selected' : ''}>Legal &amp; Court</option>
                 <option value="Tax & Financial" ${c.category === 'Tax & Financial' ? 'selected' : ''}>Tax &amp; Financial</option>
                 <option value="Property & Valuation" ${c.category === 'Property & Valuation' ? 'selected' : ''}>Property &amp; Valuation</option>
@@ -1899,21 +2153,21 @@
                 <option value="General" ${c.category === 'General' ? 'selected' : ''}>General</option>
               </select>
             </label>
-            <label class="block">Full Name / Firm<input name="name" value="${esc(c.name || '')}" required placeholder="Enter real name or firm" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
-            <label class="block">Country
-              <select name="country" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <label class="block space-y-1">Full Name / Firm<input name="name" value="${esc(c.name || '')}" required placeholder="Enter real name or firm" class="ctrl-input" /></label>
+            <label class="block space-y-1">Country
+              <select name="country" class="ctrl-input">
                 <option value="Trinidad & Tobago" ${c.country === 'Trinidad & Tobago' ? 'selected' : ''}>Trinidad &amp; Tobago</option>
                 <option value="Canada" ${c.country === 'Canada' ? 'selected' : ''}>Canada</option>
                 <option value="Other" ${c.country === 'Other' ? 'selected' : ''}>Other</option>
               </select>
             </label>
-            <label class="block">Phone / WhatsApp<input name="phone" value="${esc(c.phone || '')}" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
-            <label class="block">Email<input name="email" type="email" value="${esc(c.email || '')}" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block space-y-1">Phone / WhatsApp<input name="phone" value="${esc(c.phone || '')}" class="ctrl-input" /></label>
+            <label class="block space-y-1">Email<input name="email" type="email" value="${esc(c.email || '')}" class="ctrl-input" /></label>
           </div>
-          <label class="block">Notes<input name="notes" value="${esc(c.notes || '')}" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+          <label class="block space-y-1">Notes<input name="notes" value="${esc(c.notes || '')}" class="ctrl-input" /></label>
           <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-3.5 py-2 rounded-lg border border-[var(--border)] cursor-pointer">Cancel</button>
-            <button type="submit" class="px-4 py-2 rounded-lg btn-tt-primary font-medium cursor-pointer">Save Role</button>
+            <button type="button" onclick="closeModal()" class="ctrl-btn btn-tt-ghost">Cancel</button>
+            <button type="submit" class="ctrl-btn btn-tt-primary">Save Role</button>
           </div>
         </form>
       `);
@@ -1943,23 +2197,23 @@
     window.openTaskModal = () => {
       openModal('Add Checklist Task', 'Add a custom readiness, travel, probate, or tax item', `
         <form id="task-form" class="space-y-3 text-xs">
-          <label class="block">Task Title<input name="title" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+          <label class="block space-y-1">Task Title<input name="title" required class="ctrl-input" /></label>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <label class="block">Phase<select name="phase" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <label class="block space-y-1">Phase<select name="phase" class="ctrl-input">
               <option value="prepare_ahead">1. Prepare Ahead</option>
               <option value="first_72h">2. First 72 Hours</option>
               <option value="tt_probate">3. T&amp;T Probate</option>
               <option value="cross_border_tax">4. Canada / CRA Tax</option>
             </select></label>
-            <label class="block">Priority<select name="priority" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <label class="block space-y-1">Priority<select name="priority" class="ctrl-input">
               <option value="critical">Critical</option><option value="high" selected>High</option><option value="normal">Normal</option>
             </select></label>
-            <label class="block">Agency / Owner<input name="agency" placeholder="e.g., T&T Attorney" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block space-y-1">Agency / Owner<input name="agency" placeholder="e.g., T&T Attorney" class="ctrl-input" /></label>
           </div>
-          <label class="block">Notes<textarea name="notes" rows="2" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]"></textarea></label>
+          <label class="block space-y-1">Notes<textarea name="notes" rows="2" class="ctrl-input"></textarea></label>
           <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-3.5 py-2 rounded-lg border border-[var(--border)] cursor-pointer">Cancel</button>
-            <button type="submit" class="px-4 py-2 rounded-lg btn-tt-primary font-medium cursor-pointer">Add Task</button>
+            <button type="button" onclick="closeModal()" class="ctrl-btn btn-tt-ghost">Cancel</button>
+            <button type="submit" class="ctrl-btn btn-tt-primary">Add Task</button>
           </div>
         </form>
       `);
@@ -1982,45 +2236,45 @@
       openModal(editId ? 'Edit Property' : 'Add Trinidad / Tobago Property', 'Capture deeds, Valuation PIN, occupancy, and estimated value', `
         <form id="prop-form" class="space-y-3 text-xs">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label class="block">Property Nickname<input name="name" value="${esc(p.name)}" required placeholder="e.g., Family Home — Marabella" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
-            <label class="block">Island<select name="island" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <label class="block space-y-1">Property Nickname<input name="name" value="${esc(p.name)}" required placeholder="e.g., Family Home — Marabella" class="ctrl-input" /></label>
+            <label class="block space-y-1">Island<select name="island" class="ctrl-input">
               <option value="Trinidad" ${p.island === 'Trinidad' ? 'selected' : ''}>Trinidad</option>
               <option value="Tobago" ${p.island === 'Tobago' ? 'selected' : ''}>Tobago (Strict FIA)</option>
             </select></label>
-            <label class="block sm:col-span-2">Address / Ward<input name="address" value="${esc(p.address)}" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
-            <label class="block">Title System<select name="titleType" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <label class="block space-y-1 sm:col-span-2">Address / Ward<input name="address" value="${esc(p.address)}" required class="ctrl-input" /></label>
+            <label class="block space-y-1">Title System<select name="titleType" class="ctrl-input">
               <option value="old_law_deed" ${p.titleType === 'old_law_deed' ? 'selected' : ''}>Old Law / Common Law Deed</option>
               <option value="rpo_certificate" ${p.titleType === 'rpo_certificate' ? 'selected' : ''}>RPO Certificate of Title</option>
               <option value="leasehold" ${p.titleType === 'leasehold' ? 'selected' : ''}>Leasehold</option>
               <option value="unknown" ${p.titleType === 'unknown' ? 'selected' : ''}>Unknown</option>
             </select></label>
-            <label class="block">Property Use<select name="useType" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <label class="block space-y-1">Property Use<select name="useType" class="ctrl-input">
               <option value="residential" ${p.useType === 'residential' ? 'selected' : ''}>Residential</option>
               <option value="rental" ${p.useType === 'rental' ? 'selected' : ''}>Rental / Income</option>
               <option value="vacant_land" ${p.useType === 'vacant_land' ? 'selected' : ''}>Vacant / Agricultural Land</option>
               <option value="commercial" ${p.useType === 'commercial' ? 'selected' : ''}>Commercial</option>
             </select></label>
-            <label class="block">Deed # or RPO Vol/Folio<input name="deedOrFolioNumber" value="${esc(p.deedOrFolioNumber || '')}" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
-            <label class="block">Valuation Division PIN<input name="valuationPin" value="${esc(p.valuationPin || '')}" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
-            <label class="block sm:col-span-2">Physical Location of Original Deed<input name="originalDeedLocation" value="${esc(p.originalDeedLocation || '')}" placeholder="e.g., Home safe, Bank safety deposit box, Attorney vault" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
-            <label class="block">Acreage (approx.)<input type="number" step="0.01" name="acreage" value="${p.acreage || 0}" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
-            <label class="block">Estimated Value (TTD)<input type="number" name="estimatedValueTtd" value="${p.estimatedValueTtd || 0}" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
-            <label class="block">Property Tax Status<select name="propertyTaxStatus" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <label class="block space-y-1">Deed # or RPO Vol/Folio<input name="deedOrFolioNumber" value="${esc(p.deedOrFolioNumber || '')}" class="ctrl-input" /></label>
+            <label class="block space-y-1">Valuation Division PIN<input name="valuationPin" value="${esc(p.valuationPin || '')}" class="ctrl-input" /></label>
+            <label class="block space-y-1 sm:col-span-2">Physical Location of Original Deed<input name="originalDeedLocation" value="${esc(p.originalDeedLocation || '')}" placeholder="e.g., Home safe, Bank safety deposit box, Attorney vault" class="ctrl-input" /></label>
+            <label class="block space-y-1">Acreage (approx.)<input type="number" step="0.01" name="acreage" value="${p.acreage || 0}" class="ctrl-input" /></label>
+            <label class="block space-y-1">Estimated Value (TTD)<input type="number" name="estimatedValueTtd" value="${p.estimatedValueTtd || 0}" class="ctrl-input" /></label>
+            <label class="block space-y-1">Property Tax Status<select name="propertyTaxStatus" class="ctrl-input">
               <option value="current" ${p.propertyTaxStatus === 'current' ? 'selected' : ''}>Current</option>
               <option value="arrears" ${p.propertyTaxStatus === 'arrears' ? 'selected' : ''}>Arrears</option>
               <option value="unassessed" ${p.propertyTaxStatus === 'unassessed' ? 'selected' : ''}>Unassessed</option>
               <option value="unknown" ${p.propertyTaxStatus === 'unknown' ? 'selected' : ''}>Unknown</option>
             </select></label>
-            <label class="block">Monthly Rent (TTD, if tenanted)<input type="number" name="monthlyRentTtd" value="${p.monthlyRentTtd || 0}" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block space-y-1">Monthly Rent (TTD, if tenanted)<input type="number" name="monthlyRentTtd" value="${p.monthlyRentTtd || 0}" class="ctrl-input" /></label>
           </div>
           <div class="flex flex-wrap gap-4 pt-1">
-            <label class="inline-flex items-center gap-2"><input type="checkbox" name="hasSurveyPlan" ${p.hasSurveyPlan ? 'checked' : ''} class="accent-[#CE1126]" /> Survey Plan Available</label>
-            <label class="inline-flex items-center gap-2"><input type="checkbox" name="hasTenants" ${p.hasTenants ? 'checked' : ''} class="accent-[#CE1126]" /> Currently Tenanted</label>
-            <label class="inline-flex items-center gap-2"><input type="checkbox" name="dateOfDeathValuationReady" ${p.dateOfDeathValuationReady ? 'checked' : ''} class="accent-[#CE1126]" /> Formal Date-of-Death Valuation on File (CRA ACB)</label>
+            <label class="inline-flex items-center gap-2"><input type="checkbox" name="hasSurveyPlan" ${p.hasSurveyPlan ? 'checked' : ''} class="w-4 h-4 accent-[#CE1126]" /> Survey Plan Available</label>
+            <label class="inline-flex items-center gap-2"><input type="checkbox" name="hasTenants" ${p.hasTenants ? 'checked' : ''} class="w-4 h-4 accent-[#CE1126]" /> Currently Tenanted</label>
+            <label class="inline-flex items-center gap-2"><input type="checkbox" name="dateOfDeathValuationReady" ${p.dateOfDeathValuationReady ? 'checked' : ''} class="w-4 h-4 accent-[#CE1126]" /> Formal Date-of-Death Valuation on File (CRA ACB)</label>
           </div>
           <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-3.5 py-2 rounded-lg border border-[var(--border)] cursor-pointer">Cancel</button>
-            <button type="submit" class="px-4 py-2 rounded-lg btn-tt-primary font-medium cursor-pointer">Save Property</button>
+            <button type="button" onclick="closeModal()" class="ctrl-btn btn-tt-ghost">Cancel</button>
+            <button type="submit" class="ctrl-btn btn-tt-primary">Save Property</button>
           </div>
         </form>
       `);
@@ -2062,23 +2316,23 @@
       openModal('Add Financial or Personal Asset', 'Banks, credit unions, UTC, life insurance, vehicles, or foreign accounts', `
         <form id="asset-form" class="space-y-3 text-xs">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label class="block">Asset Name<input name="name" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
-            <label class="block">Category<input name="category" required placeholder="Bank Account, Investment, Vehicle..." class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
-            <label class="block">Institution<input name="institution" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
-            <label class="block">Estimated Value (TTD)<input type="number" name="estimatedValueTtd" value="0" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
-            <label class="block">Jurisdiction<select name="jurisdiction" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <label class="block space-y-1">Asset Name<input name="name" required class="ctrl-input" /></label>
+            <label class="block space-y-1">Category<input name="category" required placeholder="Bank Account, Investment, Vehicle..." class="ctrl-input" /></label>
+            <label class="block space-y-1">Institution<input name="institution" class="ctrl-input" /></label>
+            <label class="block space-y-1">Estimated Value (TTD)<input type="number" name="estimatedValueTtd" value="0" class="ctrl-input" /></label>
+            <label class="block space-y-1">Jurisdiction<select name="jurisdiction" class="ctrl-input">
               <option value="Trinidad & Tobago">Trinidad &amp; Tobago</option>
               <option value="Outside T&T">Outside T&amp;T (Canada / US / UK)</option>
             </select></label>
-            <label class="block">Probate Scope<select name="probateStatus" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <label class="block space-y-1">Probate Scope<select name="probateStatus" class="ctrl-input">
               <option value="form22_probate">T&amp;T Form 22 Probate Asset</option>
               <option value="direct_beneficiary">Direct Beneficiary (Bypasses Probate)</option>
               <option value="foreign_separate">Foreign Asset (Excluded from Form 22)</option>
             </select></label>
           </div>
           <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-3.5 py-2 rounded-lg border border-[var(--border)] cursor-pointer">Cancel</button>
-            <button type="submit" class="px-4 py-2 rounded-lg btn-tt-primary font-medium cursor-pointer">Save Asset</button>
+            <button type="button" onclick="closeModal()" class="ctrl-btn btn-tt-ghost">Cancel</button>
+            <button type="submit" class="ctrl-btn btn-tt-primary">Save Asset</button>
           </div>
         </form>
       `);
@@ -2102,24 +2356,24 @@
       openModal(editId ? 'Edit Heir' : 'Add Heir to Directory', 'Citizenship and country of residence drive automated FIA and CRA checks', `
         <form id="heir-form" class="space-y-3 text-xs">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label class="block">Full Legal Name<input name="fullLegalName" value="${esc(h.fullLegalName)}" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
-            <label class="block">Relationship<input name="relationship" value="${esc(h.relationship)}" required placeholder="Daughter, Son, Grandchild..." class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
-            <label class="block">Country of Residence<input name="countryOfResidence" value="${esc(h.countryOfResidence)}" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
-            <label class="block">Citizenship (for T&amp;T FIA)<select name="citizenship" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <label class="block space-y-1">Full Legal Name<input name="fullLegalName" value="${esc(h.fullLegalName)}" required class="ctrl-input" /></label>
+            <label class="block space-y-1">Relationship<input name="relationship" value="${esc(h.relationship)}" required placeholder="Daughter, Son, Grandchild..." class="ctrl-input" /></label>
+            <label class="block space-y-1">Country of Residence<input name="countryOfResidence" value="${esc(h.countryOfResidence)}" required class="ctrl-input" /></label>
+            <label class="block space-y-1">Citizenship (for T&amp;T FIA)<select name="citizenship" class="ctrl-input">
               <option value="TT" ${h.citizenship === 'TT' ? 'selected' : ''}>Trinidad &amp; Tobago Citizen (Exempt)</option>
               <option value="CARICOM" ${h.citizenship === 'CARICOM' ? 'selected' : ''}>CARICOM National</option>
               <option value="Foreign" ${h.citizenship === 'Foreign' ? 'selected' : ''}>Foreign National (FIA Rules Apply)</option>
             </select></label>
-            <label class="block">Phone / WhatsApp<input name="phone" value="${esc(h.phone || '')}" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
-            <label class="block">Email<input name="email" type="email" value="${esc(h.email || '')}" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block space-y-1">Phone / WhatsApp<input name="phone" value="${esc(h.phone || '')}" class="ctrl-input" /></label>
+            <label class="block space-y-1">Email<input name="email" type="email" value="${esc(h.email || '')}" class="ctrl-input" /></label>
           </div>
           <div class="flex flex-wrap gap-4 pt-1">
-            <label class="inline-flex items-center gap-2"><input type="checkbox" name="prefersWhatsApp" ${h.prefersWhatsApp ? 'checked' : ''} class="accent-[#CE1126]" /> Prefers WhatsApp</label>
-            <label class="inline-flex items-center gap-2"><input type="checkbox" name="idVerified" ${h.idVerified ? 'checked' : ''} class="accent-[#CE1126]" /> Legal Name / ID Verified</label>
+            <label class="inline-flex items-center gap-2"><input type="checkbox" name="prefersWhatsApp" ${h.prefersWhatsApp ? 'checked' : ''} class="w-4 h-4 accent-[#CE1126]" /> Prefers WhatsApp</label>
+            <label class="inline-flex items-center gap-2"><input type="checkbox" name="idVerified" ${h.idVerified ? 'checked' : ''} class="w-4 h-4 accent-[#CE1126]" /> Legal Name / ID Verified</label>
           </div>
           <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-3.5 py-2 rounded-lg border border-[var(--border)] cursor-pointer">Cancel</button>
-            <button type="submit" class="px-4 py-2 rounded-lg btn-tt-primary font-medium cursor-pointer">Save Heir</button>
+            <button type="button" onclick="closeModal()" class="ctrl-btn btn-tt-ghost">Cancel</button>
+            <button type="submit" class="ctrl-btn btn-tt-primary">Save Heir</button>
           </div>
         </form>
       `);
@@ -2153,19 +2407,19 @@
       openModal('Map Heir to Property or Residue', 'Connect an heir to a specific property or share of the estate', `
         <form id="bequest-form" class="space-y-3 text-xs">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label class="block">Heir<select name="heirId" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <label class="block space-y-1">Heir<select name="heirId" required class="ctrl-input">
               ${state.heirs.map(h => `<option value="${h.id}">${esc(h.fullLegalName)} (${esc(h.citizenship)})</option>`).join('')}
             </select></label>
-            <label class="block">Property / Residue<select name="target" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <label class="block space-y-1">Property / Residue<select name="target" required class="ctrl-input">
               ${state.properties.map(p => `<option value="property:${p.id}">${esc(p.name)} (${esc(p.island)})</option>`).join('')}
               <option value="residue:">General Estate Residue</option>
             </select></label>
-            <label class="block">Share Percentage (%)<input type="number" min="1" max="100" name="sharePercent" value="100" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
-            <label class="block">Notes / Conditions<input name="conditions" placeholder="e.g., Life interest or equal split" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block space-y-1">Share Percentage (%)<input type="number" min="1" max="100" name="sharePercent" value="100" class="ctrl-input" /></label>
+            <label class="block space-y-1">Notes / Conditions<input name="conditions" placeholder="e.g., Life interest or equal split" class="ctrl-input" /></label>
           </div>
           <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-3.5 py-2 rounded-lg border border-[var(--border)] cursor-pointer">Cancel</button>
-            <button type="submit" class="px-4 py-2 rounded-lg btn-tt-primary font-medium cursor-pointer">Save Mapping</button>
+            <button type="button" onclick="closeModal()" class="ctrl-btn btn-tt-ghost">Cancel</button>
+            <button type="submit" class="ctrl-btn btn-tt-primary">Save Mapping</button>
           </div>
         </form>
       `);
@@ -2189,9 +2443,9 @@
       };
       openModal(editId ? 'Edit Document Record' : 'Add Document to Vault', 'Track both physical original location and local encrypted scan', `
         <form id="doc-form" class="space-y-3 text-xs">
-          <label class="block">Document Title<input name="title" value="${esc(d.title)}" required placeholder="e.g., Survey Plan — Princes Town" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+          <label class="block space-y-1">Document Title<input name="title" value="${esc(d.title)}" required placeholder="e.g., Survey Plan — Princes Town" class="ctrl-input" /></label>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label class="block">Category<select name="category" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <label class="block space-y-1">Category<select name="category" class="ctrl-input">
               <option value="will" ${d.category === 'will' ? 'selected' : ''}>Will &amp; Authority</option>
               <option value="property_deed" ${d.category === 'property_deed' ? 'selected' : ''}>Property Deeds &amp; Surveys</option>
               <option value="valuation_tax" ${d.category === 'valuation_tax' ? 'selected' : ''}>Valuations, PINs &amp; Tax</option>
@@ -2199,24 +2453,24 @@
               <option value="financial" ${d.category === 'financial' ? 'selected' : ''}>Financial &amp; Insurance</option>
               <option value="apostille_court" ${d.category === 'apostille_court' ? 'selected' : ''}>Apostilles &amp; Court Grants</option>
             </select></label>
-            <label class="block">Linked Property (Optional)<select name="linkedPropertyId" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <label class="block space-y-1">Linked Property (Optional)<select name="linkedPropertyId" class="ctrl-input">
               <option value="">None</option>
               ${state.properties.map(p => `<option value="${p.id}" ${d.linkedPropertyId === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
             </select></label>
-            <label class="block">Apostille / Transit Status<select name="apostilleStatus" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <label class="block space-y-1">Apostille / Transit Status<select name="apostilleStatus" class="ctrl-input">
               <option value="not_required" ${d.apostilleStatus === 'not_required' ? 'selected' : ''}>Not Required</option>
               <option value="needs_notary" ${d.apostilleStatus === 'needs_notary' ? 'selected' : ''}>Needs Canadian Notary</option>
               <option value="sent_for_apostille" ${d.apostilleStatus === 'sent_for_apostille' ? 'selected' : ''}>Sent for Canadian Apostille</option>
               <option value="couriered" ${d.apostilleStatus === 'couriered' ? 'selected' : ''}>Couriered to T&amp;T</option>
               <option value="received_in_tt" ${d.apostilleStatus === 'received_in_tt' ? 'selected' : ''}>Received by T&amp;T Attorney</option>
             </select></label>
-            <label class="block">Expiry Date (if passport/ID)<input type="date" name="expiryDate" value="${esc(d.expiryDate || '')}" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block space-y-1">Expiry Date (if passport/ID)<input type="date" name="expiryDate" value="${esc(d.expiryDate || '')}" class="ctrl-input" /></label>
           </div>
-          <label class="block">Physical Original Location<input name="physicalOriginalLocation" value="${esc(d.physicalOriginalLocation || '')}" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
-          <label class="block">Notes<input name="notes" value="${esc(d.notes || '')}" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+          <label class="block space-y-1">Physical Original Location<input name="physicalOriginalLocation" value="${esc(d.physicalOriginalLocation || '')}" class="ctrl-input" /></label>
+          <label class="block space-y-1">Notes<input name="notes" value="${esc(d.notes || '')}" class="ctrl-input" /></label>
           <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-3.5 py-2 rounded-lg border border-[var(--border)] cursor-pointer">Cancel</button>
-            <button type="submit" class="px-4 py-2 rounded-lg btn-tt-primary font-medium cursor-pointer">Save Document</button>
+            <button type="button" onclick="closeModal()" class="ctrl-btn btn-tt-ghost">Cancel</button>
+            <button type="submit" class="ctrl-btn btn-tt-primary">Save Document</button>
           </div>
         </form>
       `);
@@ -2248,22 +2502,22 @@
       openModal('Log Estate Accounting Entry', 'Track TTD or CAD inflows, expenses, and executor reimbursements', `
         <form id="ledger-form" class="space-y-3 text-xs">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label class="block">Date<input type="date" name="date" value="${new Date().toISOString().slice(0, 10)}" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
-            <label class="block">Classification<select name="taxClassification" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <label class="block space-y-1">Date<input type="date" name="date" value="${new Date().toISOString().slice(0, 10)}" required class="ctrl-input" /></label>
+            <label class="block space-y-1">Classification<select name="taxClassification" class="ctrl-input">
               <option value="reimbursable_executor_expense">Reimbursable Executor Expense</option>
               <option value="post_death_income">Post-Death Income (Rent/Dividends)</option>
               <option value="estate_capital">Estate Capital Movement</option>
             </select></label>
-            <label class="block">Currency<select name="currency" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <label class="block space-y-1">Currency<select name="currency" class="ctrl-input">
               <option value="TTD">TTD (Trinidad &amp; Tobago Dollars)</option>
               <option value="CAD">CAD (Canadian Dollars)</option>
             </select></label>
-            <label class="block">Amount<input type="number" step="0.01" name="amount" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block space-y-1">Amount<input type="number" step="0.01" name="amount" required class="ctrl-input" /></label>
           </div>
-          <label class="block">Description<input name="description" required placeholder="e.g., Chartered valuation fee for Marabella residence" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+          <label class="block space-y-1">Description<input name="description" required placeholder="e.g., Chartered valuation fee for Marabella residence" class="ctrl-input" /></label>
           <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-3.5 py-2 rounded-lg border border-[var(--border)] cursor-pointer">Cancel</button>
-            <button type="submit" class="px-4 py-2 rounded-lg btn-tt-primary font-medium cursor-pointer">Log Entry</button>
+            <button type="button" onclick="closeModal()" class="ctrl-btn btn-tt-ghost">Cancel</button>
+            <button type="submit" class="ctrl-btn btn-tt-primary">Log Entry</button>
           </div>
         </form>
       `);
@@ -2282,15 +2536,15 @@
     window.openAgencyModal = () => {
       openModal('Add Agency or Courier Track', 'Track a local T&T institution, bank, or courier shipment', `
         <form id="agency-form" class="space-y-3 text-xs">
-          <label class="block">Agency / Institution<input name="agency" required placeholder="e.g., WASA San Fernando / DHL Courier" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+          <label class="block space-y-1">Agency / Institution<input name="agency" required placeholder="e.g., WASA San Fernando / DHL Courier" class="ctrl-input" /></label>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label class="block">Purpose<input name="purpose" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
-            <label class="block">Reference / Tracking #<input name="reference" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block space-y-1">Purpose<input name="purpose" required class="ctrl-input" /></label>
+            <label class="block space-y-1">Reference / Tracking #<input name="reference" class="ctrl-input" /></label>
           </div>
-          <label class="block">Notes<input name="notes" class="mt-1 w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+          <label class="block space-y-1">Notes<input name="notes" class="ctrl-input" /></label>
           <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-3.5 py-2 rounded-lg border border-[var(--border)] cursor-pointer">Cancel</button>
-            <button type="submit" class="px-4 py-2 rounded-lg btn-tt-primary font-medium cursor-pointer">Save</button>
+            <button type="button" onclick="closeModal()" class="ctrl-btn btn-tt-ghost">Cancel</button>
+            <button type="submit" class="ctrl-btn btn-tt-primary">Save</button>
           </div>
         </form>
       `);
@@ -2308,43 +2562,39 @@
     window.openSecurityModal = () => {
       openModal('Local Browser Encryption & Backups', 'AES-256-GCM + PBKDF2 (200,000 iterations) — your estate data never leaves this device', `
         <div class="space-y-4 text-xs">
-          <div class="p-3.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-2.5">
-            <div class="flex items-center justify-between">
+          <div class="surface-inset p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
               <span class="font-semibold text-sm">1. Browser Vault Passphrase</span>
-              <span class="px-2 py-0.5 rounded ${isEncryptedMode ? 'soft-badge-success' : 'soft-badge-warning'}">${isEncryptedMode ? 'Active (AES-256-GCM)' : 'Not Locked Yet'}</span>
+              <span class="badge ${isEncryptedMode ? 'soft-badge-success' : 'soft-badge-warning'}">${isEncryptedMode ? 'Active (AES-256)' : 'Not Locked Yet'}</span>
             </div>
-            <p class="text-[var(--muted-foreground)]">Setting a passphrase encrypts all family names, estate records, and attached document files stored in this browser. Remember your passphrase—there is no cloud recovery.</p>
+            <p class="text-[var(--muted-foreground)] leading-relaxed">Setting a passphrase encrypts all family names, estate records, and attached document files stored in this browser. Remember your passphrase—there is no cloud recovery.</p>
             <form id="set-pass-form" class="flex flex-col sm:flex-row gap-2">
-              <input name="pass" type="password" required minlength="6" placeholder="${isEncryptedMode ? 'New passphrase (min 6 chars)' : 'Create vault passphrase (min 6 chars)'}" class="flex-1 px-3 py-2 rounded-lg bg-[var(--card)] border border-[var(--border)]" />
-              <button type="submit" class="px-3.5 py-2 rounded-lg btn-tt-primary font-medium cursor-pointer">${isEncryptedMode ? 'Update Passphrase' : 'Enable AES-256 Encryption'}</button>
+              <input name="pass" type="password" required minlength="6" placeholder="${isEncryptedMode ? 'New passphrase (min 6 chars)' : 'Create vault passphrase (min 6 chars)'}" class="ctrl-input flex-1" />
+              <button type="submit" class="ctrl-btn btn-tt-primary shrink-0">${isEncryptedMode ? 'Update Passphrase' : 'Enable AES-256'}</button>
             </form>
-            ${isEncryptedMode ? `
-              <div class="pt-1 flex gap-2">
-                <button id="lock-now-btn" type="button" class="px-3 py-1.5 rounded-lg btn-tt-dark font-medium cursor-pointer">Lock Vault Now</button>
-              </div>
-            ` : ''}
+            ${isEncryptedMode ? `<button id="lock-now-btn" type="button" class="ctrl-btn btn-tt-dark">Lock Vault Now</button>` : ''}
           </div>
 
-          <div class="p-3.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-2.5">
+          <div class="surface-inset p-4 space-y-3">
             <div class="font-semibold text-sm">2. Encrypted Backup File (.ttvault)</div>
-            <p class="text-[var(--muted-foreground)]">Export a password-encrypted backup file to transfer your personalized setup between your computer and your phone.</p>
+            <p class="text-[var(--muted-foreground)] leading-relaxed">Export a password-encrypted backup file to transfer your personalized setup between your computer and your phone.</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <button id="export-enc-btn" type="button" class="px-3.5 py-2 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] font-medium cursor-pointer">Export Encrypted .ttvault</button>
-              <label class="px-3.5 py-2 rounded-lg bg-[var(--card)] border border-[var(--border)] text-center font-medium cursor-pointer hover:opacity-90">
+              <button id="export-enc-btn" type="button" class="ctrl-btn btn-tt-secondary">Export Encrypted .ttvault</button>
+              <label class="ctrl-btn btn-tt-ghost">
                 Import Encrypted .ttvault
                 <input id="import-enc-input" type="file" accept=".ttvault,.json" class="hidden" />
               </label>
             </div>
           </div>
 
-          <div class="p-3.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2">
+          <div class="surface-inset p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div class="font-semibold text-sm">3. Pilot Data Controls</div>
               <div class="text-[var(--muted-foreground)]">Switch between the demo estate and a clean blank workspace.</div>
             </div>
-            <div class="flex gap-2">
-              <button id="reload-sample-btn" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] cursor-pointer">Load Sample Estate</button>
-              <button id="clear-blank-btn" type="button" class="px-3 py-1.5 rounded-lg soft-badge-error cursor-pointer">Reset Blank</button>
+            <div class="grid grid-cols-2 sm:flex gap-2 shrink-0">
+              <button id="reload-sample-btn" type="button" class="ctrl-btn btn-tt-ghost">Load Sample</button>
+              <button id="clear-blank-btn" type="button" class="ctrl-btn soft-badge-error">Reset Blank</button>
             </div>
           </div>
         </div>
