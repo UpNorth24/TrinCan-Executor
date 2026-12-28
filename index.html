@@ -16,7 +16,6 @@
       --border-subtle: #E4E7EC; --border-default: #D0D5DD;
       --text-primary: #111315; --text-secondary: #475467; --text-muted: #667085;
       --brand-red: #CE1126; --brand-ink: #111315;
-      /* Semantic aliases */
       --background: var(--surface-canvas); --content: var(--surface-card); --card: var(--surface-card); --sidebar: var(--brand-ink);
       --border: var(--border-default); --card-border: var(--border-subtle);
       --foreground: var(--text-primary); --muted-foreground: var(--text-secondary);
@@ -238,6 +237,83 @@
     .alert-card-warning { border-left-color: var(--warning); }
     .alert-card-neutral { border-left-color: var(--muted-foreground); }
 
+    /* Conversational Guided Interview & Optional Detail Expander */
+    .chat-guide-bubble {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 3px solid #CE1126;
+      border-radius: 4px 12px 12px 12px;
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    }
+    .chat-guide-bubble-sitdown {
+      border-left-color: var(--success);
+    }
+    .chat-answer-bubble {
+      background: color-mix(in srgb, var(--foreground) 5%, var(--card));
+      border: 1px solid var(--card-border);
+      border-radius: 12px 4px 12px 12px;
+    }
+    details.detail-expander {
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      background: var(--background);
+    }
+    details.detail-expander summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 44px;
+      padding: 0 12px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted-foreground);
+      cursor: pointer;
+      user-select: none;
+    }
+    @media (min-width: 640px) {
+      details.detail-expander summary { min-height: 36px; }
+    }
+    details.detail-expander summary::-webkit-details-marker { display: none; }
+    details.detail-expander summary::after {
+      content: '▸';
+      font-size: 13px;
+      margin-left: 8px;
+      color: var(--muted-foreground);
+      transition: transform 140ms ease;
+    }
+    details.detail-expander[open] summary::after {
+      content: '▾';
+      color: var(--foreground);
+    }
+    details.detail-expander[open] summary {
+      color: var(--foreground);
+      border-bottom: 1px solid var(--card-border);
+    }
+    .quick-choice {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--background);
+      color: var(--foreground);
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+    @media (min-width: 640px) {
+      .quick-choice { min-height: 36px; }
+    }
+    .quick-choice[aria-pressed="true"] {
+      background: #111315;
+      color: #FFFFFF;
+      border-color: #111315;
+    }
+
     .ring-track { stroke: var(--border); }
     .ring-fill { stroke: #CE1126; transition: stroke-dashoffset 0.45s ease; }
     .modal-backdrop {
@@ -320,20 +396,19 @@
           </div>
         </div>
 
-        <!-- SAMPLE DATA BANNER (COMPACT ON MOBILE) -->
-        <div id="sample-banner" class="hidden flex flex-col md:flex-row md:items-center justify-between gap-3 px-3.5 py-3 rounded-lg soft-badge-tt text-xs">
-          <span class="leading-relaxed"><strong>Pilot Preview:</strong> Placeholder names &amp; sample T&amp;T properties loaded. Personalize locally on your device—never sent to GitHub.</span>
+        <!-- SAMPLE DATA BANNER (CALM NEUTRAL STRIP) -->
+        <div id="sample-banner" class="hidden flex flex-col md:flex-row md:items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-lg soft-badge-neutral text-xs">
+          <span class="leading-relaxed"><strong class="text-[var(--foreground)]">Sample Estate Loaded:</strong> Explore freely with placeholder Trinidad properties &amp; heirs, or reset blank anytime. All data stays locally on your device.</span>
           <div class="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
-            <button id="personalize-names-btn" type="button" class="ctrl-btn btn-tt-primary">Personalize Names</button>
-            <button id="start-fresh-btn" type="button" class="ctrl-btn btn-tt-dark">Start Blank</button>
-            <button id="dismiss-sample-btn" type="button" class="ctrl-btn btn-tt-ghost col-span-2 sm:col-span-1">Dismiss</button>
+            <button id="start-fresh-btn" type="button" class="ctrl-btn btn-tt-secondary">Start Blank</button>
+            <button id="dismiss-sample-btn" type="button" class="ctrl-btn btn-tt-ghost">Dismiss</button>
           </div>
         </div>
 
         <!-- PRIMARY NAVIGATION TABS (CONCISE LABELS FIT TABLET & DESKTOP CLEANLY) -->
         <div class="tab-strip-wrap pt-1 border-t border-[var(--card-border)]">
           <nav class="tab-strip" role="tablist" aria-label="Executor workspace sections">
-            <button class="tab-btn" data-tab="readiness" role="tab" aria-selected="true">Readiness</button>
+            <button class="tab-btn" data-tab="readiness" role="tab" aria-selected="true">Home</button>
             <button class="tab-btn" data-tab="people" role="tab" aria-selected="false">People &amp; Roles</button>
             <button class="tab-btn" data-tab="playbook" role="tab" aria-selected="false">Playbook</button>
             <button class="tab-btn" data-tab="properties" role="tab" aria-selected="false">Properties</button>
@@ -351,7 +426,7 @@
     <!-- FOOTER DISCLAIMER -->
     <footer class="text-xs text-[var(--muted-foreground)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-3 border-t border-[var(--border)]">
       <span>Workflow &amp; readiness organizer only — not legal or tax advice. Confirm filings with a T&amp;T Attorney-at-Law and a Canadian cross-border CPA.</span>
-      <span class="font-mono tabular-nums shrink-0">Pilot v1.2 · T&amp;T Edition · Local Device Storage</span>
+      <span class="font-mono tabular-nums shrink-0">Pilot v1.3 · T&amp;T Edition · Local Device Storage</span>
     </footer>
   </div>
 
@@ -766,6 +841,7 @@
     // =========================================================================
     let state = null;
     let activeTab = 'readiness';
+    let homeViewMode = 'focus'; // 'focus' (calm default) | 'full' (full dashboard)
     let alertSeverityFilter = 'all';
     let activePlaybookFilter = 'all';
     let heirSearch = '';
@@ -774,6 +850,22 @@
     let roleCategoryFilter = 'all';
     let vaultPassphrase = null;
     let isEncryptedMode = false;
+
+    function defaultInterviewState() {
+      return {
+        started: false,
+        completed: false,
+        currentStep: 1,
+        sitDownMode: false,
+        willStatus: 'known',
+        willDraftingAttorney: '',
+        willWitnesses: '',
+        holdings: ['tt_banks', 'utc', 'life_insurance', 'foreign_assets'],
+        overThreshold: 'yes',
+        completedSteps: [],
+        followUps: []
+      };
+    }
 
     const uid = (prefix) => prefix + '_' + Math.random().toString(36).slice(2, 9);
 
@@ -810,7 +902,27 @@
         if (!c.category) c.category = 'General';
         if (!c.country) c.country = 'Trinidad & Tobago';
       });
+      if (!s.interview) {
+        s.interview = defaultInterviewState();
+      } else {
+        s.interview = { ...defaultInterviewState(), ...s.interview };
+      }
       return s;
+    }
+
+    function addFollowUpTask(title, agency, notes) {
+      const exists = state.tasks.some(t => t.title.toLowerCase() === title.toLowerCase());
+      if (!exists) {
+        state.tasks.unshift({
+          id: uid('t'),
+          phase: 'prepare_ahead',
+          title,
+          agency: agency || 'Follow-Up (From Interview)',
+          priority: 'high',
+          status: 'todo',
+          notes: notes || 'Flagged as "Not sure yet" during the Guided Interview.'
+        });
+      }
     }
 
     async function persistState() {
@@ -838,10 +950,10 @@
         try {
           state = normalizeState(JSON.parse(plain));
         } catch {
-          state = createSampleState();
+          state = normalizeState(createSampleState());
         }
       } else {
-        state = createSampleState();
+        state = normalizeState(createSampleState());
         await persistState();
       }
       renderAll();
@@ -1027,12 +1139,51 @@
       }
 
       const sampleBanner = document.getElementById('sample-banner');
-      if (state.isSample) sampleBanner.classList.remove('hidden');
+      if (state.isSample && activeTab !== 'interview') sampleBanner.classList.remove('hidden');
       else sampleBanner.classList.add('hidden');
 
       document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.setAttribute('aria-selected', String(btn.dataset.tab === activeTab));
+        const selected = btn.dataset.tab === activeTab || (activeTab === 'interview' && btn.dataset.tab === 'readiness');
+        btn.setAttribute('aria-selected', String(selected));
       });
+    }
+
+    function getTopThreeSteps(alerts) {
+      const steps = [];
+      const routeForAlert = (a) => {
+        if (a.tag === 'Will & Authority' || a.tag === 'Dual-Citizen ID' || a.tag === 'T&T Probate Law') return { tab: 'people', cta: 'Open People & Roles' };
+        if (a.tag === 'Title Risk' || a.tag === 'Property Tax / PIN' || a.tag === 'Active Rental') return { tab: 'properties', cta: 'Review Properties' };
+        if (a.tag === 'Foreign Investment Act' || a.tag === 'Co-Ownership Friction' || a.tag === 'Bequest Gap') return { tab: 'heirs', cta: 'Open Heirs & Map' };
+        if (a.tag === 'Document Vault') return { tab: 'vault', cta: 'Open Vault' };
+        return { tab: 'playbook', cta: 'Open Playbook' };
+      };
+      for (const a of alerts) {
+        if (steps.length >= 3) break;
+        const target = routeForAlert(a);
+        steps.push({
+          severity: a.severity,
+          tag: a.tag,
+          title: a.title,
+          detail: a.detail,
+          tab: target.tab,
+          cta: target.cta
+        });
+      }
+      if (steps.length < 3) {
+        const openTasks = state.tasks.filter(t => t.status !== 'done');
+        for (const t of openTasks) {
+          if (steps.length >= 3) break;
+          steps.push({
+            severity: t.priority === 'critical' ? 'error' : 'warning',
+            tag: t.agency || 'Next Step',
+            title: t.title,
+            detail: t.notes || 'Recommended checklist step.',
+            tab: 'playbook',
+            cta: 'View in Playbook'
+          });
+        }
+      }
+      return steps;
     }
 
     function renderReadinessTab() {
@@ -1041,29 +1192,138 @@
       const circ = 2 * Math.PI * 44;
       const offset = circ - (overall / 100) * circ;
       const isPrep = state.profile.mode === 'prepare_ahead';
+      const iv = state.interview || defaultInterviewState();
 
       const criticalCount = alerts.filter(a => a.severity === 'error').length;
       const warnCount = alerts.filter(a => a.severity === 'warning').length;
       const infoCount = alerts.filter(a => a.severity === 'neutral').length;
       const visibleAlerts = alerts.filter(a => alertSeverityFilter === 'all' || a.severity === alertSeverityFilter);
+      const topThree = getTopThreeSteps(alerts);
 
-      return `
-        <!-- MODE CONTEXT BANNER -->
-        <section class="surface-card p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div class="space-y-1">
-            <span class="text-xs font-semibold uppercase tracking-wider text-[#CE1126]">${isPrep ? 'Mode 1 · Prepare Ahead' : 'Mode 2 · Active Administration'}</span>
-            <h2 class="text-base font-semibold">${isPrep ? 'Pre-Need Readiness Consultant' : 'Active Trinidad & Tobago Probate Control Center'}</h2>
-            <p class="text-xs sm:text-sm text-[var(--muted-foreground)] max-w-3xl">
-              ${isPrep
-                ? 'Gather deeds, PINs, account records, and heir details while her father is living—surfacing cross-border legal and tax gotchas early.'
-                : 'Follow the First 72 Hours travel checklist, Supreme Court Form 22 Probate milestones, agency handoffs, and per-property Deeds of Assent.'}
-            </p>
+      const viewToggleBar = `
+        <section class="surface-card p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="space-y-0.5">
+            <span class="text-xs font-semibold uppercase tracking-wider text-[#CE1126]">${isPrep ? 'Prepare Ahead' : 'Active Administration'}</span>
+            <h2 class="text-base font-semibold">${homeViewMode === 'focus' ? 'Calm Focus View' : 'Full Readiness & Cross-Border Dashboard'}</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">${homeViewMode === 'focus'
+              ? 'Start with the guided conversation or tackle your top 3 steps—switch to Full Dashboard anytime for every metric and alert.'
+              : 'All 5 readiness pillars, estate KPIs, key roles, and every cross-border legal & tax flag.'}</p>
           </div>
-          <div class="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
-            <button onclick="switchTab('people')" class="ctrl-btn btn-tt-dark">People &amp; Roles</button>
-            <button onclick="switchTab('playbook')" class="ctrl-btn btn-tt-primary">${isPrep ? 'Readiness Checklist' : 'First-72h Playbook'}</button>
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2 shrink-0">
+            <div class="grid grid-cols-2 sm:inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-1 gap-1" role="group" aria-label="Home density view">
+              <button onclick="setHomeViewMode('focus')" type="button" class="mode-btn" aria-pressed="${homeViewMode === 'focus'}">Focus View</button>
+              <button onclick="setHomeViewMode('full')" type="button" class="mode-btn" aria-pressed="${homeViewMode === 'full'}">Full Dashboard</button>
+            </div>
+            ${homeViewMode === 'full' ? `
+              <button onclick="openInterview(false)" type="button" class="ctrl-btn btn-tt-primary">
+                ${iv.completed ? 'Re-open Interview' : iv.started ? `Resume Interview (${iv.currentStep}/6)` : 'Guided Interview'}
+              </button>
+            ` : ''}
           </div>
         </section>
+      `;
+
+      if (homeViewMode === 'focus') {
+        return `
+          ${viewToggleBar}
+
+          <!-- GUIDED INTERVIEW CARD -->
+          <section class="surface-card p-4 sm:p-5 alert-card ${iv.completed ? '' : 'alert-card-error'}" style="${iv.completed ? 'border-left-color: var(--success);' : 'border-left-color: #CE1126;'}">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div class="space-y-1.5 max-w-2xl">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="badge ${iv.completed ? 'soft-badge-success' : 'soft-badge-tt'}">${iv.completed ? 'Setup Interview Complete' : iv.started ? `In Progress · Step ${iv.currentStep} of 6` : '~5 Min Guided Setup'}</span>
+                  <span class="badge soft-badge-neutral">Saves locally on device</span>
+                </div>
+                <h3 class="text-base font-semibold">${iv.completed
+                  ? 'Your estate workspace is personalized to your conversation'
+                  : 'Build your estate plan through a calm, guided conversation'}</h3>
+                <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+                  ${iv.completed
+                    ? 'You can re-open the interview anytime—or switch on Sit-Down Guide mode when talking with her father to capture more deeds, properties, or heir details together.'
+                    : 'Answer one plain-English topic at a time—with "Not sure yet" follow-ups and optional expandable fields when you have paperwork handy. Turn on Sit-Down Guide to go through it gently with her father.'}
+                </p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:flex items-center gap-2 shrink-0">
+                <button onclick="openInterview(false)" type="button" class="ctrl-btn btn-tt-primary">
+                  ${iv.completed ? 'Update via Interview' : iv.started ? `Resume Step ${iv.currentStep}` : 'Start Guided Interview'}
+                </button>
+                <button onclick="openInterview(true)" type="button" class="ctrl-btn btn-tt-dark">
+                  Sit-Down Guide with Father
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- COMPACT 1-ROW ESTATE SNAPSHOT (CLICKABLE SHORTCUTS) -->
+          <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <button onclick="setHomeViewMode('full')" type="button" class="surface-card p-4 text-left hover:border-[#CE1126] transition cursor-pointer">
+              <div class="text-xs text-[var(--muted-foreground)]">Overall Readiness</div>
+              <div class="text-2xl font-semibold tabular-nums mt-1">${overall}%</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">View 5 pillars →</div>
+            </button>
+            <button onclick="switchTab('properties')" type="button" class="surface-card p-4 text-left hover:border-[#CE1126] transition cursor-pointer">
+              <div class="text-xs text-[var(--muted-foreground)]">T&amp;T Properties</div>
+              <div class="text-2xl font-semibold tabular-nums mt-1">${state.properties.length}</div>
+              <div class="text-xs text-[var(--muted-foreground)] tabular-nums mt-0.5">${fmtTtd(ttEstateValueTtd)}</div>
+            </button>
+            <button onclick="switchTab('heirs')" type="button" class="surface-card p-4 text-left hover:border-[#CE1126] transition cursor-pointer">
+              <div class="text-xs text-[var(--muted-foreground)]">Heirs &amp; Map</div>
+              <div class="text-2xl font-semibold tabular-nums mt-1">${state.heirs.length}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${state.heirs.filter(h => h.citizenship === 'Foreign').length} non-T&amp;T citizens</div>
+            </button>
+            <button onclick="setHomeViewMode('full')" type="button" class="surface-card p-4 text-left hover:border-[#CE1126] transition cursor-pointer">
+              <div class="text-xs text-[var(--muted-foreground)]">Priority Watchlist</div>
+              <div class="text-2xl font-semibold tabular-nums mt-1">${criticalCount + warnCount}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${criticalCount} high risk · ${warnCount} review</div>
+            </button>
+          </section>
+
+          <!-- YOUR NEXT 3 RECOMMENDED STEPS -->
+          <section class="surface-card p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-semibold">Your Next 3 Recommended Steps</h3>
+                <p class="text-xs text-[var(--muted-foreground)]">Focused on the highest-impact cross-border items first so nothing feels overwhelming.</p>
+              </div>
+              <span class="badge soft-badge-neutral self-start sm:self-auto">Top 3 of ${alerts.length} items</span>
+            </div>
+
+            ${topThree.length === 0 ? `
+              <div class="p-4 rounded-lg soft-badge-success text-xs">You're caught up—no urgent blockers right now.</div>
+            ` : `
+              <div class="space-y-3">
+                ${topThree.map((step, i) => {
+                  const badgeCls = step.severity === 'error' ? 'soft-badge-error' : step.severity === 'warning' ? 'soft-badge-warning' : 'soft-badge-neutral';
+                  const cardCls = step.severity === 'error' ? 'alert-card-error' : step.severity === 'warning' ? 'alert-card-warning' : 'alert-card-neutral';
+                  return `
+                    <div class="surface-inset alert-card ${cardCls} p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div class="space-y-1 min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="text-xs font-mono font-semibold text-[var(--muted-foreground)]">0${i + 1}</span>
+                          <span class="badge ${badgeCls}">${esc(step.tag)}</span>
+                        </div>
+                        <div class="text-sm font-semibold leading-snug">${esc(step.title)}</div>
+                        <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${esc(step.detail)}</p>
+                      </div>
+                      <button onclick="switchTab('${step.tab}')" type="button" class="ctrl-btn btn-tt-secondary shrink-0">${esc(step.cta)} →</button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+
+            <div class="pt-2 border-t border-[var(--card-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+              <span class="text-[var(--muted-foreground)]">Want to see every cross-border flag, readiness bar, and key role at once?</span>
+              <button onclick="setHomeViewMode('full')" type="button" class="ctrl-btn btn-tt-ghost">View Full Dashboard (${alerts.length} alerts) →</button>
+            </div>
+          </section>
+        `;
+      }
+
+      // FULL DASHBOARD VIEW
+      return `
+        ${viewToggleBar}
 
         <!-- BALANCED 3-COL OVERVIEW ROW (NO DEAD WHITESPACE GAPS) -->
         <section class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
@@ -1180,6 +1440,587 @@
             </div>
           `}
         </section>
+      `;
+    }
+
+    // =========================================================================
+    // CONVERSATIONAL GUIDED INTERVIEW + "SIT-DOWN GUIDE WITH FATHER"
+    // =========================================================================
+    function renderInterviewView() {
+      const iv = state.interview || defaultInterviewState();
+      const step = Math.min(6, Math.max(1, iv.currentStep || 1));
+      const sit = Boolean(iv.sitDownMode);
+      const p = state.profile;
+      const pct = Math.round((step / 6) * 100);
+      const bubbleCls = sit ? 'chat-guide-bubble chat-guide-bubble-sitdown' : 'chat-guide-bubble';
+
+      const stepTitles = [
+        'Situation & Key People',
+        'The Will & Important Papers',
+        'Trinidad & Tobago Properties',
+        'Other Accounts & Holdings',
+        'Heirs & Family Directory',
+        'Local Support & Vault Lock'
+      ];
+
+      // Build compact answered history bubbles for previous steps
+      const summaries = [
+        `${esc(p.testatorName)} (${esc(p.testatorLocation || 'Trinidad')}) · Executor: ${esc(p.executorName)}`,
+        iv.willStatus === 'known' ? `Will located: ${esc(p.willLocation || 'Recorded')}` : iv.willStatus === 'unsure' ? 'Will location added to follow-up list' : 'No signed Will yet (flagged for follow-up)',
+        `${state.properties.length} property(ies) logged (${state.properties.filter(x => x.island === 'Tobago').length} in Tobago)`,
+        `${(iv.holdings || []).length} holding type(s) noted · T&T estate > TT$4,800: ${esc(iv.overThreshold)}`,
+        `${state.heirs.length} heir(s) listed (${state.bequests.length} bequest mapping(s))`,
+        `Key team & local vault lock reviewed`
+      ];
+
+      const historyHtml = step > 1 ? `
+        <div class="space-y-2">
+          ${Array.from({ length: step - 1 }, (_, idx) => `
+            <div class="chat-answer-bubble px-4 py-2.5 flex items-center justify-between gap-3 text-xs">
+              <div class="min-w-0">
+                <span class="font-medium text-[var(--muted-foreground)]">${idx + 1}. ${stepTitles[idx]}:</span>
+                <span class="text-[var(--foreground)] ml-1">${summaries[idx]}</span>
+              </div>
+              <button onclick="goToInterviewStep(${idx + 1})" type="button" class="inline-action text-[#CE1126] hover:underline font-medium shrink-0 cursor-pointer">Edit</button>
+            </div>
+          `).join('')}
+        </div>
+      ` : '';
+
+      const attorneyContact = (p.contacts || []).find(c => c.role.toLowerCase().includes('attorney')) || {};
+      const cpaContact = (p.contacts || []).find(c => c.role.toLowerCase().includes('cpa')) || {};
+      const caretakerContact = (p.contacts || []).find(c => c.role.toLowerCase().includes('caretaker') || c.role.toLowerCase().includes('point person')) || {};
+
+      let activeCardHtml = '';
+
+      if (step === 1) {
+        activeCardHtml = `
+          <div class="${bubbleCls} p-4 sm:p-5 space-y-2">
+            <div class="text-xs font-semibold uppercase tracking-wider ${sit ? 'text-[var(--success)]' : 'text-[#CE1126]'}">Step 1 of 6 · ${stepTitles[0]}</div>
+            <h2 class="text-base sm:text-lg font-semibold leading-snug">
+              ${sit
+                ? 'Let\'s start by noting who\'s helping keep everything organized for the family.'
+                : 'Let\'s start simple—where are you in the process, and who are the key people?'}
+            </h2>
+            <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+              ${sit
+                ? 'Everything we note here stays privately on this device so we have one clear reference together.'
+                : 'Just names and locations for now. You can expand optional fields below if you have passport dates or co-executor details handy.'}
+            </p>
+          </div>
+
+          <form onsubmit="submitInterviewStep1(event)" class="surface-card p-4 sm:p-5 space-y-4 text-xs">
+            ${sit ? '' : `
+              <div class="space-y-1.5">
+                <div class="font-medium text-[var(--muted-foreground)]">What best describes today?</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <button type="button" onclick="setInterviewModeChoice('prepare_ahead')" class="quick-choice" aria-pressed="${p.mode === 'prepare_ahead'}">Preparing ahead (Father is living)</button>
+                  <button type="button" onclick="setInterviewModeChoice('active_admin')" class="quick-choice" aria-pressed="${p.mode === 'active_admin'}">Active administration (Need immediate steps)</button>
+                </div>
+              </div>
+            `}
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="block space-y-1.5">
+                <span class="text-[var(--muted-foreground)] font-medium">${sit ? 'Father\'s Full Name' : 'Testator (Father\'s Name)'}</span>
+                <input name="testatorName" value="${esc(p.testatorName)}" required placeholder="e.g., Winston Ramkissoon" class="ctrl-input" />
+              </label>
+              <label class="block space-y-1.5">
+                <span class="text-[var(--muted-foreground)] font-medium">Town / Region in Trinidad</span>
+                <input name="testatorLocation" value="${esc(p.testatorLocation || '')}" placeholder="e.g., San Fernando, Trinidad" class="ctrl-input" />
+              </label>
+              <label class="block space-y-1.5">
+                <span class="text-[var(--muted-foreground)] font-medium">Primary Executor (Wife's Name)</span>
+                <input name="executorName" value="${esc(p.executorName)}" required placeholder="e.g., Alana" class="ctrl-input" />
+              </label>
+              <label class="block space-y-1.5">
+                <span class="text-[var(--muted-foreground)] font-medium">Executor Citizenships</span>
+                <input name="executorCitizenships" value="${esc(p.executorCitizenships)}" class="ctrl-input" />
+              </label>
+            </div>
+
+            <details class="detail-expander">
+              <summary>
+                <span>+ Add more details (optional: co-executor, T&amp;T passport expiry, BIR #)</span>
+              </summary>
+              <div class="p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="block space-y-1">
+                  <span class="text-[var(--muted-foreground)]">Co-Executor or Support Partner</span>
+                  <input name="coExecutorName" value="${esc(p.coExecutorName || '')}" placeholder="Your name or T&T co-executor" class="ctrl-input" />
+                </label>
+                <label class="block space-y-1">
+                  <span class="text-[var(--muted-foreground)]">Role</span>
+                  <select name="coExecutorRole" class="ctrl-input">
+                    <option value="Spouse / Support" ${p.coExecutorRole === 'Spouse / Support' ? 'selected' : ''}>Spouse / Support</option>
+                    <option value="Co-Executor (Canada)" ${p.coExecutorRole === 'Co-Executor (Canada)' ? 'selected' : ''}>Co-Executor (Canada)</option>
+                    <option value="Co-Executor (Trinidad)" ${p.coExecutorRole === 'Co-Executor (Trinidad)' ? 'selected' : ''}>Co-Executor (Trinidad)</option>
+                    <option value="Alternate Executor" ${p.coExecutorRole === 'Alternate Executor' ? 'selected' : ''}>Alternate Executor</option>
+                  </select>
+                </label>
+                <label class="block space-y-1">
+                  <span class="text-[var(--muted-foreground)]">Executor T&amp;T Passport Expiry</span>
+                  <input type="date" name="ttPassportExpiry" value="${esc(p.ttPassportExpiry || '')}" class="ctrl-input" />
+                </label>
+                <label class="block space-y-1">
+                  <span class="text-[var(--muted-foreground)]">T&amp;T BIR Number (if known)</span>
+                  <input name="ttBirNumber" value="${esc(p.ttBirNumber || '')}" placeholder="Optional" class="ctrl-input" />
+                </label>
+              </div>
+            </details>
+
+            <div class="flex justify-end pt-1">
+              <button type="submit" class="ctrl-btn btn-tt-primary w-full sm:w-auto">Continue to The Will →</button>
+            </div>
+          </form>
+        `;
+      } else if (step === 2) {
+        activeCardHtml = `
+          <div class="${bubbleCls} p-4 sm:p-5 space-y-2">
+            <div class="text-xs font-semibold uppercase tracking-wider ${sit ? 'text-[var(--success)]' : 'text-[#CE1126]'}">Step 2 of 6 · ${stepTitles[1]}</div>
+            <h2 class="text-base sm:text-lg font-semibold leading-snug">
+              ${sit
+                ? 'Where is your original signed Will safely kept, so the family always knows where to find it?'
+                : 'Do you know where the original wet-ink signed Will is stored?'}
+            </h2>
+            <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+              ${sit
+                ? 'Keeping track of the physical original—and the attorney who helped prepare it—prevents headaches later.'
+                : 'Trinidad & Tobago\'s Supreme Court Probate Registry requires the original signed Will. If you\'re not sure where it is yet, tap "Not sure yet" and I\'ll add it to your follow-up list.'}
+            </p>
+          </div>
+
+          <form onsubmit="submitInterviewStep2(event)" class="surface-card p-4 sm:p-5 space-y-4 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button type="button" onclick="setInterviewWillStatus('known')" class="quick-choice" aria-pressed="${iv.willStatus === 'known'}">I know where it is</button>
+              <button type="button" onclick="setInterviewWillStatus('unsure')" class="quick-choice" aria-pressed="${iv.willStatus === 'unsure'}">Not sure yet (follow up)</button>
+              <button type="button" onclick="setInterviewWillStatus('none')" class="quick-choice" aria-pressed="${iv.willStatus === 'none'}">Not signed yet</button>
+            </div>
+
+            ${iv.willStatus === 'known' ? `
+              <label class="block space-y-1.5">
+                <span class="text-[var(--muted-foreground)] font-medium">Physical Location of Original Will</span>
+                <input name="willLocation" value="${esc(p.willLocation || '')}" placeholder="e.g., Fireproof safe at home in San Fernando; copy with Port of Spain lawyer" class="ctrl-input" />
+              </label>
+            ` : `
+              <div class="surface-inset p-3.5 text-[var(--muted-foreground)]">
+                No problem—I'll add a calm reminder to your <strong>Prepare Ahead</strong> checklist to confirm the original Will location.
+              </div>
+            `}
+
+            <details class="detail-expander">
+              <summary>
+                <span>+ Add more details (optional: date signed, drafting attorney, witnesses)</span>
+              </summary>
+              <div class="p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="block space-y-1">
+                  <span class="text-[var(--muted-foreground)]">Date Signed</span>
+                  <input type="date" name="willSignedDate" value="${esc(p.willSignedDate || '')}" class="ctrl-input" />
+                </label>
+                <label class="block space-y-1">
+                  <span class="text-[var(--muted-foreground)]">Drafting T&amp;T Attorney</span>
+                  <input name="willDraftingAttorney" value="${esc(iv.willDraftingAttorney || '')}" placeholder="Attorney or chambers name" class="ctrl-input" />
+                </label>
+                <label class="block space-y-1 sm:col-span-2">
+                  <span class="text-[var(--muted-foreground)]">Witness Names / Contact Notes</span>
+                  <input name="willWitnesses" value="${esc(iv.willWitnesses || '')}" placeholder="Helpful if an affidavit of due execution is ever requested" class="ctrl-input" />
+                </label>
+              </div>
+            </details>
+
+            <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-1">
+              <button type="button" onclick="goToInterviewStep(1)" class="ctrl-btn btn-tt-ghost">← Back</button>
+              <button type="submit" class="ctrl-btn btn-tt-primary">Continue to Properties →</button>
+            </div>
+          </form>
+        `;
+      } else if (step === 3) {
+        activeCardHtml = `
+          <div class="${bubbleCls} p-4 sm:p-5 space-y-2">
+            <div class="text-xs font-semibold uppercase tracking-wider ${sit ? 'text-[var(--success)]' : 'text-[#CE1126]'}">Step 3 of 6 · ${stepTitles[2]}</div>
+            <h2 class="text-base sm:text-lg font-semibold leading-snug">
+              ${sit
+                ? 'Let\'s list each property you own in Trinidad or Tobago so every deed and record stays clear.'
+                : 'Which properties does he own in Trinidad or Tobago? Rough details are plenty for now.'}
+            </h2>
+            <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+              Add properties one at a time below (just area, island, and quick Yes/No answers). Expand optional fields whenever you have a deed number or Valuation PIN in front of you.
+            </p>
+          </div>
+
+          <div class="surface-card p-4 sm:p-5 space-y-4 text-xs">
+            ${state.properties.length > 0 ? `
+              <div class="space-y-2">
+                <div class="font-medium text-[var(--muted-foreground)]">Logged Properties (${state.properties.length})</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  ${state.properties.map(pr => `
+                    <div class="surface-inset p-3 flex items-start justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="font-semibold text-sm truncate">${esc(pr.name)}</div>
+                        <div class="text-[var(--muted-foreground)]">${esc(pr.island)} · ${esc(pr.useType.replace('_', ' '))} · ${pr.acreage || '?'} ac</div>
+                      </div>
+                      <button type="button" onclick="deleteProperty('${pr.id}')" class="inline-action text-[var(--error)] hover:underline shrink-0 cursor-pointer">Remove</button>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            <form id="iv-prop-form" onsubmit="addInterviewProperty(event)" class="surface-inset p-4 space-y-3">
+              <div class="font-semibold text-sm">Add a Property</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="block space-y-1">
+                  <span class="text-[var(--muted-foreground)]">Property Nickname / Area</span>
+                  <input name="name" required placeholder="e.g., Family Home — Marabella" class="ctrl-input" />
+                </label>
+                <label class="block space-y-1">
+                  <span class="text-[var(--muted-foreground)]">Island</span>
+                  <select name="island" class="ctrl-input">
+                    <option value="Trinidad">Trinidad</option>
+                    <option value="Tobago">Tobago</option>
+                  </select>
+                </label>
+                <label class="block space-y-1">
+                  <span class="text-[var(--muted-foreground)]">Property Use</span>
+                  <select name="useType" class="ctrl-input">
+                    <option value="residential">Home / Residential</option>
+                    <option value="rental">Rental / Income Property</option>
+                    <option value="vacant_land">Vacant / Agricultural Land</option>
+                    <option value="commercial">Commercial</option>
+                  </select>
+                </label>
+                <label class="block space-y-1">
+                  <span class="text-[var(--muted-foreground)]">Approximate Size</span>
+                  <select name="sizeBand" class="ctrl-input">
+                    <option value="0.25">1 acre or less</option>
+                    <option value="2.0">Over 1 acre (checks FIA rules)</option>
+                  </select>
+                </label>
+              </div>
+              <div class="flex flex-wrap gap-4 pt-1">
+                <label class="inline-flex items-center gap-2"><input type="checkbox" name="deedKnown" class="w-4 h-4 accent-[#CE1126]" /> Original deed located</label>
+                <label class="inline-flex items-center gap-2"><input type="checkbox" name="hasTenants" class="w-4 h-4 accent-[#CE1126]" /> Has rental tenants</label>
+                <label class="inline-flex items-center gap-2"><input type="checkbox" name="hasSurveyPlan" class="w-4 h-4 accent-[#CE1126]" /> Survey plan on hand</label>
+              </div>
+
+              <details class="detail-expander">
+                <summary>
+                  <span>+ Add more details (optional: address, title type, deed #, Valuation PIN, est. value)</span>
+                </summary>
+                <div class="p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label class="block space-y-1 sm:col-span-2">
+                    <span class="text-[var(--muted-foreground)]">Street Address / Ward</span>
+                    <input name="address" placeholder="Optional — can add later" class="ctrl-input" />
+                  </label>
+                  <label class="block space-y-1">
+                    <span class="text-[var(--muted-foreground)]">Title Type</span>
+                    <select name="titleType" class="ctrl-input">
+                      <option value="unknown">Not sure yet</option>
+                      <option value="old_law_deed">Old Law / Common Law Deed</option>
+                      <option value="rpo_certificate">RPO Certificate of Title</option>
+                      <option value="leasehold">Leasehold</option>
+                    </select>
+                  </label>
+                  <label class="block space-y-1">
+                    <span class="text-[var(--muted-foreground)]">Deed # or RPO Vol/Folio</span>
+                    <input name="deedOrFolioNumber" placeholder="Optional" class="ctrl-input" />
+                  </label>
+                  <label class="block space-y-1">
+                    <span class="text-[var(--muted-foreground)]">Physical Deed Location</span>
+                    <input name="originalDeedLocation" placeholder="e.g., Home safe, Bank box" class="ctrl-input" />
+                  </label>
+                  <label class="block space-y-1">
+                    <span class="text-[var(--muted-foreground)]">Valuation Division PIN</span>
+                    <input name="valuationPin" placeholder="Optional" class="ctrl-input" />
+                  </label>
+                  <label class="block space-y-1">
+                    <span class="text-[var(--muted-foreground)]">Estimated Value (TTD)</span>
+                    <input type="number" name="estimatedValueTtd" placeholder="e.g., 1500000" class="ctrl-input" />
+                  </label>
+                  <label class="block space-y-1">
+                    <span class="text-[var(--muted-foreground)]">Monthly Rent (TTD, if rented)</span>
+                    <input type="number" name="monthlyRentTtd" placeholder="Optional" class="ctrl-input" />
+                  </label>
+                </div>
+              </details>
+
+              <button type="submit" class="ctrl-btn btn-tt-secondary w-full sm:w-auto">+ Add Property to List</button>
+            </form>
+
+            <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-1">
+              <button type="button" onclick="goToInterviewStep(2)" class="ctrl-btn btn-tt-ghost">← Back</button>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <button type="button" onclick="skipInterviewTopic(3, 'Gather complete list of Trinidad & Tobago properties & deeds', 'Father / Deeds Registry')" class="ctrl-btn btn-tt-ghost">Not sure yet (follow up)</button>
+                <button type="button" onclick="advanceInterviewStep(4)" class="ctrl-btn btn-tt-primary">Done with Properties →</button>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (step === 4) {
+        const holdingOpts = [
+          { id: 'tt_banks', label: 'T&T Bank Accounts' },
+          { id: 'credit_union', label: 'Credit Unions' },
+          { id: 'utc', label: 'UTC / Local Investments' },
+          { id: 'life_insurance', label: 'Life Insurance / Pension' },
+          { id: 'vehicles', label: 'Vehicles / Valuables' },
+          { id: 'foreign_assets', label: 'Assets Outside T&T (CA/US/UK)' }
+        ];
+        const selected = iv.holdings || [];
+        activeCardHtml = `
+          <div class="${bubbleCls} p-4 sm:p-5 space-y-2">
+            <div class="text-xs font-semibold uppercase tracking-wider ${sit ? 'text-[var(--success)]' : 'text-[#CE1126]'}">Step 4 of 6 · ${stepTitles[3]}</div>
+            <h2 class="text-base sm:text-lg font-semibold leading-snug">
+              ${sit
+                ? 'Beyond real estate, which other accounts or policies should we keep on our family checklist?'
+                : 'Aside from properties, what other holdings are part of the estate?'}
+            </h2>
+            <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+              Tap all that apply. Any holdings outside Trinidad &amp; Tobago are kept separate from T&amp;T's Form 22 court inventory automatically.
+            </p>
+          </div>
+
+          <form onsubmit="submitInterviewStep4(event)" class="surface-card p-4 sm:p-5 space-y-4 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${holdingOpts.map(o => `
+                <button type="button" onclick="toggleInterviewHolding('${o.id}')" class="quick-choice justify-start" aria-pressed="${selected.includes(o.id)}">${selected.includes(o.id) ? '✓ ' : '+ '}${o.label}</button>
+              `).join('')}
+            </div>
+
+            ${sit ? '' : `
+              <div class="space-y-1.5 pt-1">
+                <div class="font-medium text-[var(--muted-foreground)]">Is the total Trinidad &amp; Tobago estate valued over TT$4,800? <span class="font-normal">(Triggers mandatory T&amp;T Attorney-at-Law filing)</span></div>
+                <div class="grid grid-cols-3 gap-2">
+                  <button type="button" onclick="setInterviewThreshold('yes')" class="quick-choice" aria-pressed="${iv.overThreshold === 'yes'}">Yes</button>
+                  <button type="button" onclick="setInterviewThreshold('unsure')" class="quick-choice" aria-pressed="${iv.overThreshold === 'unsure'}">Not sure</button>
+                  <button type="button" onclick="setInterviewThreshold('no')" class="quick-choice" aria-pressed="${iv.overThreshold === 'no'}">Under</button>
+                </div>
+              </div>
+            `}
+
+            <details class="detail-expander">
+              <summary>
+                <span>+ Add a specific bank account or investment now (optional)</span>
+              </summary>
+              <div class="p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="block space-y-1">
+                  <span class="text-[var(--muted-foreground)]">Account / Policy Name</span>
+                  <input name="quickAssetName" placeholder="e.g., Republic Bank Savings" class="ctrl-input" />
+                </label>
+                <label class="block space-y-1">
+                  <span class="text-[var(--muted-foreground)]">Institution</span>
+                  <input name="quickAssetInst" placeholder="e.g., Republic Bank Ltd" class="ctrl-input" />
+                </label>
+                <label class="block space-y-1">
+                  <span class="text-[var(--muted-foreground)]">Jurisdiction</span>
+                  <select name="quickAssetJur" class="ctrl-input">
+                    <option value="Trinidad & Tobago">Trinidad &amp; Tobago</option>
+                    <option value="Outside T&T">Outside T&amp;T</option>
+                  </select>
+                </label>
+                <label class="block space-y-1">
+                  <span class="text-[var(--muted-foreground)]">Approx. Value (TTD)</span>
+                  <input type="number" name="quickAssetVal" placeholder="Optional" class="ctrl-input" />
+                </label>
+              </div>
+            </details>
+
+            <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-1">
+              <button type="button" onclick="goToInterviewStep(3)" class="ctrl-btn btn-tt-ghost">← Back</button>
+              <button type="submit" class="ctrl-btn btn-tt-primary">Continue to Heirs →</button>
+            </div>
+          </form>
+        `;
+      } else if (step === 5) {
+        activeCardHtml = `
+          <div class="${bubbleCls} p-4 sm:p-5 space-y-2">
+            <div class="text-xs font-semibold uppercase tracking-wider ${sit ? 'text-[var(--success)]' : 'text-[#CE1126]'}">Step 5 of 6 · ${stepTitles[4]}</div>
+            <h2 class="text-base sm:text-lg font-semibold leading-snug">
+              ${sit
+                ? 'Let\'s note the family members and heirs included in your plans so names and locations stay up to date.'
+                : 'Who are the heirs? Even just names, countries, and T&amp;T citizenship is enough for now.'}
+            </h2>
+            <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+              Citizenship automatically flags any Foreign Investment Act land-licence rules; Canadian residence flags CRA cost-base (ACB) &amp; Form T1135 reminders.
+            </p>
+          </div>
+
+          <div class="surface-card p-4 sm:p-5 space-y-4 text-xs">
+            ${state.heirs.length > 0 ? `
+              <div class="space-y-2">
+                <div class="font-medium text-[var(--muted-foreground)]">Heirs Listed (${state.heirs.length})</div>
+                <div class="flex flex-wrap gap-2">
+                  ${state.heirs.map(h => `
+                    <span class="badge soft-badge-neutral">${esc(h.fullLegalName)} · ${esc(h.countryOfResidence)} (${esc(h.citizenship)}) <button type="button" onclick="deleteHeir('${h.id}')" class="inline-action ml-1 text-[var(--error)] cursor-pointer">×</button></span>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            <form id="iv-heir-form" onsubmit="addInterviewHeir(event)" class="surface-inset p-4 space-y-3">
+              <div class="font-semibold text-sm">Add an Heir</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="block space-y-1">
+                  <span class="text-[var(--muted-foreground)]">Full Legal Name</span>
+                  <input name="fullLegalName" required placeholder="e.g., Marcus R." class="ctrl-input" />
+                </label>
+                <label class="block space-y-1">
+                  <span class="text-[var(--muted-foreground)]">Relationship</span>
+                  <input name="relationship" required placeholder="Daughter, Son, Grandchild..." class="ctrl-input" />
+                </label>
+                <label class="block space-y-1">
+                  <span class="text-[var(--muted-foreground)]">Country of Residence</span>
+                  <input name="countryOfResidence" value="Trinidad & Tobago" required class="ctrl-input" />
+                </label>
+                <label class="block space-y-1">
+                  <span class="text-[var(--muted-foreground)]">Citizenship (T&amp;T FIA Check)</span>
+                  <select name="citizenship" class="ctrl-input">
+                    <option value="TT">T&amp;T Citizen (Exempt)</option>
+                    <option value="CARICOM">CARICOM National</option>
+                    <option value="Foreign">Foreign National / Not Sure</option>
+                  </select>
+                </label>
+              </div>
+
+              <details class="detail-expander">
+                <summary>
+                  <span>+ Add more details (optional: phone/WhatsApp, email, link to a property)</span>
+                </summary>
+                <div class="p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label class="block space-y-1">
+                    <span class="text-[var(--muted-foreground)]">Phone / WhatsApp</span>
+                    <input name="phone" placeholder="Optional" class="ctrl-input" />
+                  </label>
+                  <label class="block space-y-1">
+                    <span class="text-[var(--muted-foreground)]">Email</span>
+                    <input type="email" name="email" placeholder="Optional" class="ctrl-input" />
+                  </label>
+                  ${state.properties.length > 0 ? `
+                    <label class="block space-y-1">
+                      <span class="text-[var(--muted-foreground)]">Link to Property (Optional)</span>
+                      <select name="linkPropertyId" class="ctrl-input">
+                        <option value="">Map later</option>
+                        ${state.properties.map(pr => `<option value="${pr.id}">${esc(pr.name)}</option>`).join('')}
+                      </select>
+                    </label>
+                    <label class="block space-y-1">
+                      <span class="text-[var(--muted-foreground)]">Share % (if linked)</span>
+                      <input type="number" name="sharePercent" value="100" min="1" max="100" class="ctrl-input" />
+                    </label>
+                  ` : ''}
+                </div>
+              </details>
+
+              <button type="submit" class="ctrl-btn btn-tt-secondary w-full sm:w-auto">+ Add Heir to Directory</button>
+            </form>
+
+            <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-1">
+              <button type="button" onclick="goToInterviewStep(4)" class="ctrl-btn btn-tt-ghost">← Back</button>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <button type="button" onclick="skipInterviewTopic(5, 'Verify complete heir legal names, citizenships & bequest shares from Will', 'Family / Will Review')" class="ctrl-btn btn-tt-ghost">Map exact shares later</button>
+                <button type="button" onclick="advanceInterviewStep(6)" class="ctrl-btn btn-tt-primary">Continue to Final Step →</button>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        activeCardHtml = `
+          <div class="${bubbleCls} p-4 sm:p-5 space-y-2">
+            <div class="text-xs font-semibold uppercase tracking-wider ${sit ? 'text-[var(--success)]' : 'text-[#CE1126]'}">Step 6 of 6 · ${stepTitles[5]}</div>
+            <h2 class="text-base sm:text-lg font-semibold leading-snug">
+              ${sit
+                ? 'Last step—is there a trusted Trinidad attorney or local family contact we should keep on file?'
+                : 'Almost done! Do you already have a T&amp;T Attorney-at-Law or Canadian CPA—and want to lock your vault?'}
+            </h2>
+            <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+              Leaving any advisor blank simply keeps "Shortlist advisor" on your calm Next 3 Steps list. Setting a passphrase below encrypts everything in this browser with AES-256-GCM.
+            </p>
+          </div>
+
+          <form onsubmit="submitInterviewStep6(event)" class="surface-card p-4 sm:p-5 space-y-4 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="block space-y-1.5">
+                <span class="text-[var(--muted-foreground)] font-medium">T&amp;T Attorney-at-Law (Optional)</span>
+                <input name="attorneyName" value="${esc(attorneyContact.name && !attorneyContact.name.includes('To be') ? attorneyContact.name : '')}" placeholder="Leave blank if still shortlisting" class="ctrl-input" />
+              </label>
+              <label class="block space-y-1.5">
+                <span class="text-[var(--muted-foreground)] font-medium">Local Trinidad Point Person (Optional)</span>
+                <input name="caretakerName" value="${esc(caretakerContact.name && !caretakerContact.name.includes('TBD') ? caretakerContact.name : '')}" placeholder="Trusted relative or caretaker in T&T" class="ctrl-input" />
+              </label>
+            </div>
+
+            <details class="detail-expander">
+              <summary>
+                <span>+ Add more details (optional: phone numbers &amp; Canadian cross-border CPA)</span>
+              </summary>
+              <div class="p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="block space-y-1">
+                  <span class="text-[var(--muted-foreground)]">T&amp;T Attorney Phone</span>
+                  <input name="attorneyPhone" value="${esc(attorneyContact.phone || '')}" placeholder="+1-868-..." class="ctrl-input" />
+                </label>
+                <label class="block space-y-1">
+                  <span class="text-[var(--muted-foreground)]">Local Point Person Phone</span>
+                  <input name="caretakerPhone" value="${esc(caretakerContact.phone || '')}" placeholder="+1-868-..." class="ctrl-input" />
+                </label>
+                <label class="block space-y-1">
+                  <span class="text-[var(--muted-foreground)]">Canadian Cross-Border CPA</span>
+                  <input name="cpaName" value="${esc(cpaContact.name && !cpaContact.name.includes('To be') ? cpaContact.name : '')}" placeholder="Optional" class="ctrl-input" />
+                </label>
+                <label class="block space-y-1">
+                  <span class="text-[var(--muted-foreground)]">Canadian CPA Phone</span>
+                  <input name="cpaPhone" value="${esc(cpaContact.phone || '')}" placeholder="+1-..." class="ctrl-input" />
+                </label>
+              </div>
+            </details>
+
+            ${!isEncryptedMode ? `
+              <div class="surface-inset p-4 space-y-2">
+                <div class="font-semibold text-sm">Optional: Encrypt This Browser Vault Now (AES-256-GCM)</div>
+                <p class="text-[var(--muted-foreground)]">Enter a passphrase (min 6 chars) to encrypt all answers locally in your browser—or leave blank and set it later under Vault &amp; Backup.</p>
+                <input name="newPassphrase" type="password" minlength="6" placeholder="Optional vault passphrase (min 6 chars)" class="ctrl-input" />
+              </div>
+            ` : `
+              <div class="p-3 rounded-lg soft-badge-success">Your local browser vault is already encrypted with AES-256-GCM.</div>
+            `}
+
+            <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-1">
+              <button type="button" onclick="goToInterviewStep(5)" class="ctrl-btn btn-tt-ghost">← Back</button>
+              <button type="submit" class="ctrl-btn btn-tt-primary">Finish &amp; See My Next 3 Steps ✓</button>
+            </div>
+          </form>
+        `;
+      }
+
+      return `
+        <div class="max-w-[720px] mx-auto space-y-4">
+          <!-- INTERVIEW TOP BAR + SIT-DOWN GUIDE TOGGLE -->
+          <section class="surface-card p-4 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <button onclick="exitInterview()" type="button" class="ctrl-btn btn-tt-ghost self-start">← Save &amp; Exit to Focus View</button>
+              <div class="grid grid-cols-2 sm:inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-1 gap-1" role="group" aria-label="Interview phrasing mode">
+                <button onclick="setSitDownMode(false)" type="button" class="mode-btn" aria-pressed="${!sit}">Self-Guided</button>
+                <button onclick="setSitDownMode(true)" type="button" class="mode-btn" aria-pressed="${sit}">Sit-Down with Father</button>
+              </div>
+            </div>
+
+            ${sit ? `
+              <div class="px-3.5 py-2.5 rounded-lg soft-badge-success text-xs leading-relaxed">
+                <strong>Sit-Down Guide with Father Active:</strong> Questions use warm, shared-family phrasing designed for a phone call or visit—urgent post-passing legal prompts are tucked away.
+              </div>
+            ` : ''}
+
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs text-[var(--muted-foreground)]">
+                <span>Guided Estate Interview · Step ${step} of 6</span>
+                <span class="font-mono tabular-nums">${pct}%</span>
+              </div>
+              <div class="h-2 rounded-full bg-[var(--background)] overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%; background:${sit ? 'var(--success)' : '#CE1126'}"></div>
+              </div>
+            </div>
+          </section>
+
+          ${historyHtml}
+          ${activeCardHtml}
+        </div>
       `;
     }
 
@@ -1985,6 +2826,7 @@
       renderHeader();
       const root = document.getElementById('tab-content');
       if (activeTab === 'readiness') root.innerHTML = renderReadinessTab();
+      else if (activeTab === 'interview') root.innerHTML = renderInterviewView();
       else if (activeTab === 'people') root.innerHTML = renderPeopleRolesTab();
       else if (activeTab === 'playbook') root.innerHTML = renderPlaybookTab();
       else if (activeTab === 'properties') root.innerHTML = renderPropertiesTab();
@@ -1995,7 +2837,7 @@
     }
 
     // =========================================================================
-    // 6. MODAL HELPERS & CRUD ACTIONS
+    // 6. MODAL HELPERS, FOCUS VIEW & CONVERSATIONAL INTERVIEW HANDLERS
     // =========================================================================
     function openModal(title, subtitle, bodyHtml) {
       document.getElementById('modal-title').textContent = title;
@@ -2007,13 +2849,259 @@
       document.getElementById('modal-root').classList.add('hidden');
     }
 
-    window.switchTab = (tab) => { activeTab = tab; renderAll(); };
+    window.switchTab = (tab) => { activeTab = tab; renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    window.setHomeViewMode = (mode) => { homeViewMode = mode; activeTab = 'readiness'; renderAll(); };
     window.setAlertFilter = (sev) => { alertSeverityFilter = sev; renderAll(); };
     window.setPlaybookFilter = (f) => { activePlaybookFilter = f; renderAll(); };
     window.setRoleCategoryFilter = (cat) => { roleCategoryFilter = cat; renderAll(); };
     window.updateHeirSearch = (v) => { heirSearch = v; renderAll(); const el = document.getElementById('heir-search-input'); if (el) { el.focus(); el.setSelectionRange(v.length, v.length); } };
     window.updateHeirCitizenFilter = (v) => { heirCitizenFilter = v; renderAll(); };
     window.setVaultFilter = (v) => { vaultCategoryFilter = v; renderAll(); };
+
+    window.openInterview = async (sitDown) => {
+      if (!state.interview) state.interview = defaultInterviewState();
+      state.interview.started = true;
+      state.interview.sitDownMode = Boolean(sitDown);
+      if (sitDown) state.profile.mode = 'prepare_ahead';
+      if (state.interview.completed) state.interview.currentStep = 1;
+      activeTab = 'interview';
+      await persistState();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.exitInterview = async () => {
+      activeTab = 'readiness';
+      homeViewMode = 'focus';
+      await persistState();
+      renderAll();
+    };
+
+    window.setSitDownMode = async (enabled) => {
+      state.interview.sitDownMode = Boolean(enabled);
+      if (enabled) state.profile.mode = 'prepare_ahead';
+      await persistState();
+      renderAll();
+      showToast(enabled ? 'Sit-Down Guide with Father enabled' : 'Switched to Self-Guided mode');
+    };
+
+    window.goToInterviewStep = async (stepNum) => {
+      state.interview.currentStep = stepNum;
+      await persistState();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.advanceInterviewStep = async (nextStep) => {
+      state.interview.currentStep = nextStep;
+      await persistState();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.skipInterviewTopic = async (stepNum, followUpTitle, agency) => {
+      addFollowUpTask(followUpTitle, agency, 'Marked "Not sure yet" during the Guided Interview.');
+      state.interview.currentStep = Math.min(6, stepNum + 1);
+      await persistState();
+      renderAll();
+      showToast('Added to your Prepare Ahead follow-up list');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.setInterviewModeChoice = async (mode) => {
+      state.profile.mode = mode;
+      await persistState();
+      renderAll();
+    };
+
+    window.setInterviewWillStatus = async (status) => {
+      state.interview.willStatus = status;
+      await persistState();
+      renderAll();
+    };
+
+    window.toggleInterviewHolding = async (id) => {
+      const list = state.interview.holdings || [];
+      if (list.includes(id)) state.interview.holdings = list.filter(x => x !== id);
+      else state.interview.holdings = [...list, id];
+      await persistState();
+      renderAll();
+    };
+
+    window.setInterviewThreshold = async (val) => {
+      state.interview.overThreshold = val;
+      await persistState();
+      renderAll();
+    };
+
+    window.submitInterviewStep1 = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.profile.testatorName = fd.get('testatorName');
+      state.profile.testatorLocation = fd.get('testatorLocation');
+      state.profile.executorName = fd.get('executorName');
+      state.profile.executorCitizenships = fd.get('executorCitizenships');
+      if (fd.has('coExecutorName')) state.profile.coExecutorName = fd.get('coExecutorName');
+      if (fd.has('coExecutorRole')) state.profile.coExecutorRole = fd.get('coExecutorRole');
+      if (fd.has('ttPassportExpiry')) state.profile.ttPassportExpiry = fd.get('ttPassportExpiry');
+      if (fd.has('ttBirNumber')) state.profile.ttBirNumber = fd.get('ttBirNumber');
+      state.isSample = false;
+      state.interview.currentStep = 2;
+      await persistState();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.submitInterviewStep2 = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      if (state.interview.willStatus === 'known') {
+        state.profile.willLocation = fd.get('willLocation') || '';
+        if (!state.profile.willLocation.trim()) {
+          addFollowUpTask('Confirm exact physical location of original signed Will', 'Family / Drafting Attorney');
+        }
+      } else if (state.interview.willStatus === 'unsure') {
+        state.profile.willLocation = '';
+        addFollowUpTask('Locate physical original of signed Will & confirm witnesses', 'Family / Drafting Attorney');
+      } else {
+        state.profile.willLocation = '';
+        addFollowUpTask('Arrange with T&T Attorney-at-Law to prepare & execute a valid Will', 'T&T Attorney-at-Law');
+      }
+      if (fd.get('willSignedDate')) state.profile.willSignedDate = fd.get('willSignedDate');
+      if (fd.get('willDraftingAttorney')) state.interview.willDraftingAttorney = fd.get('willDraftingAttorney');
+      if (fd.get('willWitnesses')) state.interview.willWitnesses = fd.get('willWitnesses');
+      state.interview.currentStep = 3;
+      await persistState();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.addInterviewProperty = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const deedKnown = fd.get('deedKnown') === 'on';
+      const origLoc = fd.get('originalDeedLocation') || (deedKnown ? 'Located (confirm exact storage)' : 'Unknown — follow up');
+      state.properties.push({
+        id: uid('p'),
+        name: fd.get('name'),
+        island: fd.get('island'),
+        address: fd.get('address') || fd.get('island'),
+        useType: fd.get('useType'),
+        titleType: fd.get('titleType') || 'unknown',
+        deedOrFolioNumber: fd.get('deedOrFolioNumber') || '',
+        originalDeedLocation: origLoc,
+        hasSurveyPlan: fd.get('hasSurveyPlan') === 'on',
+        valuationPin: fd.get('valuationPin') || '',
+        wasaAccount: '',
+        ttecAccount: '',
+        propertyTaxStatus: 'unknown',
+        hasTenants: fd.get('hasTenants') === 'on',
+        monthlyRentTtd: parseFloat(fd.get('monthlyRentTtd')) || 0,
+        mortgageBalanceTtd: 0,
+        estimatedValueTtd: parseFloat(fd.get('estimatedValueTtd')) || 0,
+        dateOfDeathValuationReady: false,
+        assentStatus: 'pre_need',
+        notes: 'Added during Guided Interview.'
+      });
+      state.isSample = false;
+      await persistState();
+      renderAll();
+      showToast('Property added to your register');
+    };
+
+    window.submitInterviewStep4 = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const quickName = (fd.get('quickAssetName') || '').trim();
+      if (quickName) {
+        const jur = fd.get('quickAssetJur') || 'Trinidad & Tobago';
+        state.assets.push({
+          id: uid('a'),
+          name: quickName,
+          category: 'Financial Account',
+          institution: fd.get('quickAssetInst') || '',
+          jurisdiction: jur,
+          probateStatus: jur === 'Trinidad & Tobago' ? 'form22_probate' : 'foreign_separate',
+          estimatedValueTtd: parseFloat(fd.get('quickAssetVal')) || 0,
+          notes: 'Added during Guided Interview.'
+        });
+      }
+      if ((state.interview.holdings || []).includes('foreign_assets')) {
+        addFollowUpTask('Keep non-T&T accounts separate from T&T Supreme Court Form 22 Inventory', 'T&T Attorney / Canadian CPA');
+      }
+      state.interview.currentStep = 5;
+      await persistState();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.addInterviewHeir = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const newHeirId = uid('h');
+      state.heirs.push({
+        id: newHeirId,
+        fullLegalName: fd.get('fullLegalName'),
+        relationship: fd.get('relationship'),
+        countryOfResidence: fd.get('countryOfResidence'),
+        citizenship: fd.get('citizenship'),
+        phone: fd.get('phone') || '',
+        email: fd.get('email') || '',
+        prefersWhatsApp: true,
+        idVerified: false,
+        notes: 'Added during Guided Interview.'
+      });
+      const linkPropId = fd.get('linkPropertyId');
+      if (linkPropId) {
+        state.bequests.push({
+          id: uid('b'),
+          assetType: 'property',
+          assetId: linkPropId,
+          heirId: newHeirId,
+          sharePercent: parseFloat(fd.get('sharePercent')) || 100,
+          conditions: 'Mapped during Guided Interview',
+          status: 'planned'
+        });
+      }
+      state.isSample = false;
+      await persistState();
+      renderAll();
+      showToast('Heir added to directory');
+    };
+
+    window.submitInterviewStep6 = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const upsertContact = (matchStr, role, category, country, name, phone, notes) => {
+        if (!name || !name.trim()) return;
+        const existing = (state.profile.contacts || []).find(c => c.role.toLowerCase().includes(matchStr));
+        if (existing) {
+          existing.name = name.trim();
+          if (phone) existing.phone = phone.trim();
+        } else {
+          state.profile.contacts.push({ id: uid('c'), role, category, country, name: name.trim(), phone: (phone || '').trim(), email: '', notes });
+        }
+      };
+      upsertContact('attorney', 'T&T Probate Attorney-at-Law', 'Legal & Court', 'Trinidad & Tobago', fd.get('attorneyName'), fd.get('attorneyPhone'), 'Added during Guided Interview');
+      upsertContact('caretaker', 'Local Trinidad Point Person / Caretaker', 'Family & Local Support', 'Trinidad & Tobago', fd.get('caretakerName'), fd.get('caretakerPhone'), 'Added during Guided Interview');
+      upsertContact('cpa', 'Canadian Cross-Border CPA', 'Tax & Financial', 'Canada', fd.get('cpaName'), fd.get('cpaPhone'), 'Added during Guided Interview');
+
+      const newPass = (fd.get('newPassphrase') || '').trim();
+      if (newPass.length >= 6 && !isEncryptedMode) {
+        await FileVaultDB.reencryptAll(null, newPass);
+        vaultPassphrase = newPass;
+        isEncryptedMode = true;
+      }
+
+      state.interview.completed = true;
+      state.interview.started = true;
+      activeTab = 'readiness';
+      homeViewMode = 'focus';
+      await persistState();
+      renderAll();
+      showToast(newPass.length >= 6 ? 'Interview complete & AES-256 vault encrypted!' : 'Interview complete — your Focus View is ready');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
 
     window.saveInlinePrincipals = async (e) => {
       e.preventDefault();
@@ -2689,14 +3777,12 @@
     document.getElementById('modal-close-btn').addEventListener('click', closeModal);
     document.getElementById('modal-root').addEventListener('click', (e) => { if (e.target.id === 'modal-root') closeModal(); });
 
-    document.getElementById('personalize-names-btn').addEventListener('click', () => {
-      activeTab = 'people';
-      renderAll();
-    });
     document.getElementById('start-fresh-btn').addEventListener('click', async () => {
-      state = createBlankState();
+      state = normalizeState(createBlankState());
       await FileVaultDB.clearAll();
-      await persistState(); renderAll(); showToast('Started fresh blank estate');
+      await persistState();
+      openInterview(false);
+      showToast('Started fresh blank estate — ready for your Guided Interview');
     });
     document.getElementById('dismiss-sample-btn').addEventListener('click', async () => {
       state.isSample = false;
@@ -2730,7 +3816,7 @@
       await FileVaultDB.clearAll();
       isEncryptedMode = false;
       vaultPassphrase = null;
-      state = createSampleState();
+      state = normalizeState(createSampleState());
       await persistState();
       document.getElementById('lock-screen').classList.add('hidden');
       document.getElementById('app-shell').classList.remove('hidden');

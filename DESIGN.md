@@ -102,11 +102,20 @@ We evaluated four authoritative design systems against **TrinCan Executor**'s pr
 
 ---
 
-## 3. Mandatory Verification Checklist (Before Shipping Any UI Change)
+## 3. Progressive Disclosure: Focus View & Conversational Interview
+
+To prevent first-run cognitive overload (Apple HIG *Progressive Disclosure*):
+- **Calm Default Landing (`Focus View`):** The default `Readiness` view shows a concise **Estate Snapshot**, a **Guided Interview** entry card, and **Your Next 3 Recommended Steps**, paired with a prominent `Focus View ↔ Full Dashboard` segmented toggle for instant access to the 5 Readiness Pillars and full IBM Carbon Watchlist.
+- **Conversational Q&A Interview (`max-w-[680px]` centered thread):** Gathers estate data across 6 short stages (~5 min) with answered history cards, **"Not sure yet — add to follow-up list"** quick replies, and an inline **"+ Add more details (optional)"** disclosure on every stage.
+- **"Sit-Down Guide with Father" Toggle:** Adapts every conversational prompt into respectful, living-family phrasing suitable for filling out together with her father on a visit or call, hiding urgent post-passing/probate jargon while active.
+
+---
+
+## 4. Mandatory Verification Checklist (Before Shipping Any UI Change)
 
 Every frontend modification must pass automated and visual inspection on **Desktop (`1440×900`)**, **Tablet (`768×1024`)**, and **Mobile (`390×844`)**:
-1. **Zero horizontal page overflow** (`scrollWidth <= innerWidth`) across every tab.
+1. **Zero horizontal page overflow** (`scrollWidth <= innerWidth`) across every tab and interview stage.
 2. **Minimum text size >= `12px`** everywhere (including badges, table cells, SVG labels).
-3. **Mobile touch ergonomics:** Primary buttons, tabs, and inputs meet `>= 44px` height on Compact (`<640px`).
+3. **Mobile touch ergonomics:** Primary buttons, tabs, quick-reply chips, and inputs meet `>= 44px` height on Compact (`<640px`).
 4. **Clear visual hierarchy:** Only one dominant primary CTA per section; crisp contrast in both light and dark modes; balanced whitespace on the `4px` grid.
 5. **Zero console errors** and verified Web Crypto persistence round-trip.
