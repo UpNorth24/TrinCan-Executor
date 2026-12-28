@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TrinCan Executor — Canada ↔ Trinidad & Tobago Estate Readiness Pilot</title>
   <meta name="description" content="Dual-mode estate readiness and administration pilot for a Canadian executor managing a multi-property estate in Trinidad & Tobago, with local AES-256-GCM browser encryption." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 24'%3E%3Crect width='36' height='24' rx='4' fill='%23CE1126'/%3E%3Cpolygon points='0,0 8.5,0 36,24 27.5,24' fill='%23FFFFFF'/%3E%3Cpolygon points='1.8,0 6.7,0 34.2,24 29.3,24' fill='%23111315'/%3E%3C/svg%3E" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="TrinCan Executor" />
   <meta name="theme-color" content="#CE1126" />
@@ -113,7 +114,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-height: 40px;
+      min-height: 44px;
       padding: 0 12px;
       border-radius: 6px;
       font-size: 12px;
@@ -128,11 +129,20 @@
     }
     .mode-btn[aria-pressed="true"] { background: #111315; color: #FFFFFF; }
 
+    .inline-action {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+    }
+    @media (min-width: 640px) {
+      .inline-action { min-height: 28px; }
+    }
+
     .tab-strip-wrap { position: relative; }
     .tab-strip {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       overflow-x: auto;
       scroll-snap-type: x proximity;
       -webkit-overflow-scrolling: touch;
@@ -146,7 +156,7 @@
       align-items: center;
       justify-content: center;
       min-height: 44px;
-      padding: 0 12px;
+      padding: 0 11px;
       border-radius: 8px;
       font-size: 12px;
       font-weight: 500;
@@ -157,7 +167,11 @@
       transition: background-color 140ms ease, color 140ms ease;
     }
     @media (min-width: 640px) {
-      .tab-btn { min-height: 36px; padding: 0 12px; }
+      .tab-btn { min-height: 36px; padding: 0 8px; }
+    }
+    @media (min-width: 1024px) {
+      .tab-strip { gap: 6px; }
+      .tab-btn { padding: 0 12px; }
     }
     .tab-btn:hover { color: var(--foreground); background: var(--secondary); }
     .tab-btn[aria-selected="true"] {
@@ -415,6 +429,7 @@
             <button class="tab-btn" data-tab="heirs" role="tab" aria-selected="false">Heirs &amp; Map</button>
             <button class="tab-btn" data-tab="vault" role="tab" aria-selected="false">Vault</button>
             <button class="tab-btn" data-tab="ledger" role="tab" aria-selected="false">Ledger</button>
+            <button class="tab-btn" data-tab="consultant" role="tab" aria-selected="false">Law &amp; Tax</button>
           </nav>
         </div>
       </div>
@@ -426,7 +441,7 @@
     <!-- FOOTER DISCLAIMER -->
     <footer class="text-xs text-[var(--muted-foreground)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-3 border-t border-[var(--border)]">
       <span>Workflow &amp; readiness organizer only — not legal or tax advice. Confirm filings with a T&amp;T Attorney-at-Law and a Canadian cross-border CPA.</span>
-      <span class="font-mono tabular-nums shrink-0">Pilot v1.3 · T&amp;T Edition · Local Device Storage</span>
+      <span class="font-mono tabular-nums shrink-0">Pilot v1.4 · T&amp;T Edition · Local Device Storage</span>
     </footer>
   </div>
 
@@ -848,6 +863,19 @@
     let heirCitizenFilter = 'all';
     let vaultCategoryFilter = 'all';
     let roleCategoryFilter = 'all';
+    let consultantSubTab = 'comparator'; // 'comparator' | 'library' | 'notebooklm'
+    let consultantSearch = '';
+    let consultantTopic = 'all';
+    let giftCalc = {
+      selectedPropId: 'custom',
+      valueTtd: 2400000,
+      propClass: 'res_dwelling', // 'res_dwelling' | 'res_land' | 'non_res'
+      island: 'Trinidad',
+      acreage: 0.25,
+      firstTimeHomeowner: false,
+      heirCitizenship: 'TT', // 'TT' | 'CARICOM' | 'Foreign'
+      heirInCanada: true
+    };
     let vaultPassphrase = null;
     let isEncryptedMode = false;
 
@@ -906,6 +934,9 @@
         s.interview = defaultInterviewState();
       } else {
         s.interview = { ...defaultInterviewState(), ...s.interview };
+      }
+      if (!s.consultant) {
+        s.consultant = { notebookLmUrl: '' };
       }
       return s;
     }
@@ -2785,6 +2816,690 @@
       `;
     }
 
+    // =========================================================================
+    // 5B. LAW & TAX RESEARCH CONSULTANT (OPTIONS A + B)
+    // =========================================================================
+    const OFFICIAL_PUBLIC_SOURCES = [
+      { id: 'src_probate_booklet', group: 'A. T&T Probate & Courts', title: 'Judiciary of T&T — Non-Contentious Probate Booklet (PDF)', agency: 'Judiciary of T&T', url: 'https://self-help.ttlawcourts.org/sites/default/files/2024-10/Non-Contentious%20Probate%20Booklet.pdf' },
+      { id: 'src_probate_forms', group: 'A. T&T Probate & Courts', title: 'Judiciary of T&T — Probate Registry Annotated Forms', agency: 'Judiciary of T&T', url: 'https://probate.ttlawcourts.org/forms.php' },
+      { id: 'src_wills_act', group: 'A. T&T Probate & Courts', title: 'Wills and Probate Act (Chap. 9:03, Legislation PDF)', agency: 'T&T Legislation', url: 'https://faolex.fao.org/docs/pdf/tri122831.pdf' },
+      { id: 'src_deed_gift', group: 'B. Property, Deeds & Foreign Ownership', title: 'Legal Aid & Advisory Authority — Understanding a Deed of Gift', agency: 'LAAA (T&T)', url: 'https://laaa.org.tt/news-and-events/understanding-a-deed-of-gift' },
+      { id: 'src_real_prop', group: 'B. Property, Deeds & Foreign Ownership', title: 'Real Property Act (Chap. 56:02 PDF)', agency: 'Ministry of Finance', url: 'https://www.finance.gov.tt/wp-content/uploads/2019/07/The-Real-Property-Act.pdf' },
+      { id: 'src_fia', group: 'B. Property, Deeds & Foreign Ownership', title: 'Foreign Investment Act — Licence Guidelines (PDF)', agency: 'Ministry of Finance', url: 'https://www.finance.gov.tt/wp-content/uploads/2014/02/mrEC0CBD.pdf' },
+      { id: 'src_stamp_act', group: 'C. Stamp Duty, Property Tax & BIR', title: 'Stamp Duty Act (Chap. 76:01 PDF)', agency: 'Ministry of Finance', url: 'https://www.finance.gov.tt/wp-content/uploads/2019/07/The-Stamp-Duty-Act.pdf' },
+      { id: 'src_stamp_rates', group: 'C. Stamp Duty, Property Tax & BIR', title: 'Inland Revenue Division — Residential Stamp Duty Rates', agency: 'IRD / BIR', url: 'https://www.ird.gov.tt/news/stamp-duty-rates' },
+      { id: 'src_stamp_faqs', group: 'C. Stamp Duty, Property Tax & BIR', title: 'Inland Revenue Division — Stamp Duty & First-Time Homeowner FAQs', agency: 'IRD / BIR', url: 'https://www.ird.gov.tt/stamp-duty/FAQs' },
+      { id: 'src_prop_tax', group: 'C. Stamp Duty, Property Tax & BIR', title: 'Property Tax Act (Chap. 76:04 PDF)', agency: 'Ministry of Finance', url: 'https://www.finance.gov.tt/wp-content/uploads/2019/07/The-Property-Tax-Act.pdf' },
+      { id: 'src_val_faqs', group: 'C. Stamp Duty, Property Tax & BIR', title: 'Valuation Division — Valuation Roll & PIN FAQs', agency: 'Valuation Division', url: 'https://valuationdivision.gov.tt/frequently-asked-questions-faqs/' },
+      { id: 'src_cra_folio', group: 'D. Canada Cross-Border Tax & Apostille', title: 'CRA Income Tax Folio S6-F1-C1: Residence of a Trust or Estate', agency: 'CRA (Canada)', url: 'https://www.canada.ca/en/revenue-agency/services/tax/technical-information/income-tax/income-tax-folios-index/series-6-trusts/series-6/income-tax-folio-s6-f1-c1-residence-a-trust-estate.html' },
+      { id: 'src_cra_t3', group: 'D. Canada Cross-Border Tax & Apostille', title: 'CRA T3 Trust Guide (T4013)', agency: 'CRA (Canada)', url: 'https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/t4013/t3-trust-guide.html' },
+      { id: 'src_cra_t1135', group: 'D. Canada Cross-Border Tax & Apostille', title: 'CRA Form T1135 Foreign Income Verification Q&A', agency: 'CRA (Canada)', url: 'https://www.canada.ca/en/revenue-agency/services/tax/international-non-residents/information-been-moved/foreign-reporting/questions-answers-about-form-t1135.html' },
+      { id: 'src_gac_apostille', group: 'D. Canada Cross-Border Tax & Apostille', title: 'Global Affairs Canada — Document Authentication & Apostille', agency: 'Global Affairs Canada', url: 'https://international.canada.ca/en/global-affairs/services/document-authentication' }
+    ];
+
+    const NOTEBOOKLM_GROUNDING_RULES = `You are a research assistant helping a Canadian-resident executor (dual Canadian and Trinidad & Tobago citizen) prepare informed questions for a Trinidad & Tobago Attorney-at-Law and a Canadian cross-border CPA.
+
+Rules:
+1. Ground every answer strictly in the uploaded Trinidad & Tobago and CRA sources—never substitute UK, US, or provincial Canadian probate law where T&T law applies.
+2. Cite the exact Act, section, or government guide page for every rule you state.
+3. Explicitly note where thresholds or Finance Act amendments (such as first-time homeowner Stamp Duty caps) must be confirmed with the Board of Inland Revenue (BIR) or a local attorney.
+4. End every answer with a short "Questions to Vet with Local Experts" bullet list (split between T&T Attorney-at-Law and Canadian CPA).`;
+
+    const LAW_TAX_BRIEFS = [
+      {
+        id: 'brief_deed_gift',
+        topic: 'Property',
+        title: 'Deed of Gift (Lifetime Transfer) vs. Transfer by Will',
+        citation: 'Stamp Duty Act (Chap. 76:01) · LAAA Deed of Gift Guide · IRD Stamp Duty FAQs',
+        summary: 'In Trinidad & Tobago, a Deed of Gift is a dutiable instrument even when no money changes hands—BIR requires a certified market valuation and assesses Stamp Duty above exemption bands. By contrast, T&T abolished Estate Duty / inheritance tax, so inheriting under a probated Will via a Deed of Assent carries TT$0 Stamp Duty (only attorney, court, and assent fees).',
+        questions: [
+          'T&T Attorney: For each property, does the current Finance Act first-time homeowner Stamp Duty cap apply, and would reserving a Life Interest make sense or add friction?',
+          'T&T Attorney: Are there any missing deeds, WASA/Property Tax arrears, or survey issues that would block stamping a Deed of Gift today?',
+          'Canadian CPA: Would gifting rental property today trigger immediate CRA Form T1135 and Canadian foreign rental income reporting for Canadian-resident heirs?'
+        ],
+        sourceUrl: 'https://laaa.org.tt/news-and-events/understanding-a-deed-of-gift',
+        sourceLabel: 'LAAA Deed of Gift Guide',
+        nlmPrompt: 'Compare transferring Trinidad & Tobago real estate during lifetime via a Deed of Gift (with or without a reserved Life Interest) versus leaving it by Will through probate and a Deed of Assent. Cite T&T Stamp Duty rules, valuation requirements, first-time homeowner restrictions, and Canadian CRA consequences.'
+      },
+      {
+        id: 'brief_probate_rule',
+        topic: 'Probate',
+        title: 'Grant of Probate & the TT$4,800 Attorney Rule',
+        citation: 'Wills and Probate Act (Chap. 9:03) · Judiciary Non-Contentious Probate Booklet',
+        summary: 'Any Trinidad & Tobago estate with gross local value exceeding TT$4,800 must apply for a Grant of Probate at the Supreme Court Probate Registry through a local Attorney-at-Law. The original signed Will, certified death certificate, executor oath, and sworn Inventory must be filed.',
+        questions: [
+          'T&T Attorney: Does the original Will have an attestation clause, and are the original witnesses reachable if an Affidavit of Due Execution is requested?',
+          'T&T Attorney: What documents can we pre-verify now (e.g., name spelling across deeds, birth certificate, and Will) to avoid Registry requisitions later?'
+        ],
+        sourceUrl: 'https://self-help.ttlawcourts.org/sites/default/files/2024-10/Non-Contentious%20Probate%20Booklet.pdf',
+        sourceLabel: 'Judiciary Probate Booklet (PDF)',
+        nlmPrompt: 'Walk through the exact steps, required affidavits, and common Probate Registry requisitions to obtain a Grant of Probate in Trinidad & Tobago for a multi-property estate with a Canadian-resident dual-citizen executor.'
+      },
+      {
+        id: 'brief_form22',
+        topic: 'Probate',
+        title: 'Form 22 Inventory: Local T&T Assets Only',
+        citation: 'Judiciary of T&T Probate Registry Annotated Forms (Form 22)',
+        summary: 'The Inventory sworn for the T&T Supreme Court Probate Registry (Form 22) covers assets situated within Trinidad & Tobago only. Foreign bank accounts or investments outside T&T are excluded from Form 22 and administered separately in their home jurisdiction, while named-beneficiary life insurance policies generally bypass probate.',
+        questions: [
+          'T&T Attorney: Which accounts require a Grant of Probate vs. passing directly to a named beneficiary or joint holder?',
+          'T&T Attorney: Do we need Chartered Valuation reports for every parcel at Date of Death for Form 22?'
+        ],
+        sourceUrl: 'https://probate.ttlawcourts.org/forms.php',
+        sourceLabel: 'Probate Annotated Forms',
+        nlmPrompt: 'Explain what assets must be included versus excluded on Trinidad & Tobago Probate Registry Form 22, and what valuation evidence is required for multiple residential and vacant land parcels.'
+      },
+      {
+        id: 'brief_title_assent',
+        topic: 'Property',
+        title: 'Old Law Deeds vs. RPO Certificates & Deeds of Assent',
+        citation: 'Real Property Act (Chap. 56:02) · Conveyancing Practice',
+        summary: 'Trinidad & Tobago operates two parallel land title systems: Common Law ("Old Law") registered deeds and Real Property Ordinance (RPO) Certificates of Title. After Probate is granted, title does not automatically move into heirs\' names—the executor must execute a Deed of Assent (Old Law) or RPO Memorandum of Assent/Transmission for each parcel.',
+        questions: [
+          'T&T Attorney: Which of our logged properties are Old Law vs. RPO, and are original duplicate Certificates of Title or registered deeds intact?',
+          'T&T Attorney: Where multiple heirs inherit a single property, should we assent as tenants-in-common or authorize a sale and cash distribution?'
+        ],
+        sourceUrl: 'https://www.finance.gov.tt/wp-content/uploads/2019/07/The-Real-Property-Act.pdf',
+        sourceLabel: 'Real Property Act (PDF)',
+        nlmPrompt: 'Compare the post-probate transfer process (Deed of Assent vs. RPO Transmission/Assent) for Old Law deeds versus RPO Certificates of Title in Trinidad & Tobago, including required clearances and title search issues.'
+      },
+      {
+        id: 'brief_fia',
+        topic: 'Property',
+        title: 'Foreign Investment Act: Dual Citizens, >1 Acre & Tobago',
+        citation: 'Foreign Investment Act (Chap. 70:07) · Ministry of Finance FIA Guidelines',
+        summary: 'Dual Trinidad & Tobago citizens (including a Canadian-resident executor with T&T citizenship) are exempt from Foreign Investment Act land-holding licence restrictions. However, foreign-national heirs (non-T&T citizens) generally require a licence to acquire more than 1 acre for residential use in Trinidad, or any land in Tobago—whether acquired by Deed of Gift or by Will.',
+        questions: [
+          'T&T Attorney: Confirm which heirs hold T&T citizenship or CARICOM status vs. foreign-national status under the FIA.',
+          'T&T Attorney: For any Tobago land or Trinidad parcel >1 acre left to a foreign-national heir, is an FIA licence required, or should the Will direct a sale and cash payout instead?'
+        ],
+        sourceUrl: 'https://www.finance.gov.tt/wp-content/uploads/2014/02/mrEC0CBD.pdf',
+        sourceLabel: 'Ministry of Finance FIA Guidelines',
+        nlmPrompt: 'Analyze how the Trinidad & Tobago Foreign Investment Act applies to (1) a dual T&T/Canadian executor, (2) foreign-national heirs inheriting or being gifted land in Tobago, and (3) foreign-national heirs receiving >1 acre in Trinidad.'
+      },
+      {
+        id: 'brief_prop_tax',
+        topic: 'T&T Tax',
+        title: 'Property Tax, Valuation PINs & WASA Clearances',
+        citation: 'Property Tax Act (Chap. 76:04) · Valuation Division FAQs',
+        summary: 'Registering a Deed of Gift, Deed of Assent, or sale in Trinidad & Tobago typically requires up-to-date Property Tax / Land & Building Tax receipts, Valuation Division PINs (Property Identification Numbers), and WASA clearance certificates. Collecting PINs and confirming status while the owner is alive prevents months of bottlenecks later.',
+        questions: [
+          'T&T Attorney: Which properties have active Valuation Division PINs and current Property Tax / WASA clearance status?',
+          'T&T Attorney / Valuator: Are any unassessed parcels or agricultural lands missing Valuation Return filings?'
+        ],
+        sourceUrl: 'https://valuationdivision.gov.tt/frequently-asked-questions-faqs/',
+        sourceLabel: 'Valuation Division PIN FAQs',
+        nlmPrompt: 'What Property Tax, Valuation Division PIN, and WASA clearance documents are required before transferring or selling residential and land parcels in Trinidad & Tobago?'
+      },
+      {
+        id: 'brief_cra_residency',
+        topic: 'Canada / CRA',
+        title: 'CRA Estate Residency Risk (Central Management & Control)',
+        citation: 'CRA Income Tax Folio S6-F1-C1 · CRA T3 Trust Guide (T4013)',
+        summary: 'Under Canadian tax law (St. Michael Trust / Garron principles reflected in Folio S6-F1-C1), an estate\'s tax residency depends on where central management and control are actually exercised—not just where the deceased lived. If a sole Canadian-resident executor actively manages a T&T estate over an extended period (collecting rent, selling assets), CRA may view the estate as a Canadian-resident trust requiring T3 filings.',
+        questions: [
+          'Canadian CPA: Does appointing a Canadian-resident sole executor create Canadian T3 trust residency risk for a Trinidadian estate, and would a Trinidad co-executor or local agent mitigate it?',
+          'Canadian CPA: What post-death rental income or capital gains in T&T would trigger a Canadian T3 return or foreign tax credit claims?'
+        ],
+        sourceUrl: 'https://www.canada.ca/en/revenue-agency/services/tax/technical-information/income-tax/income-tax-folios-index/series-6-trusts/series-6/income-tax-folio-s6-f1-c1-residence-a-trust-estate.html',
+        sourceLabel: 'CRA Folio S6-F1-C1',
+        nlmPrompt: 'Using CRA Income Tax Folio S6-F1-C1 and the T3 Trust Guide, explain when a Trinidad & Tobago estate administered by a Canadian-resident executor risks becoming resident in Canada for tax purposes and what practical steps mitigate T3 filing exposure.'
+      },
+      {
+        id: 'brief_cra_heirs',
+        topic: 'Canada / CRA',
+        title: 'Canadian Heirs: Date-of-Death ACB, Form T1135 & Apostilles',
+        citation: 'CRA Form T1135 Q&A · Global Affairs Canada Apostille',
+        summary: 'Canada has no inheritance tax on receiving a foreign bequest or gift. However, a Canadian-resident heir\'s future Canadian capital gains tax depends on proving the property\'s Fair Market Value (in CAD) on the Date of Death (or Date of Gift)—making a formal T&T Chartered Valuation essential. If a Canadian heir\'s specified foreign property (e.g., rental property, vacant land, foreign accounts—excluding strictly personal-use property) exceeds CA$100,000 in cost amount, Form T1135 must be filed annually.',
+        questions: [
+          'Canadian CPA: What valuation evidence does CRA accept to establish Canadian ACB in CAD for inherited or gifted Trinidad real estate?',
+          'Canadian CPA: For each Canadian-resident heir, which T&T properties count toward the CA$100,000 Form T1135 threshold (rental/vacant vs. personal-use)?',
+          'T&T Attorney: Which executor affidavits signed in Canada require provincial/Global Affairs Canada Apostille under the Hague Convention?'
+        ],
+        sourceUrl: 'https://www.canada.ca/en/revenue-agency/services/tax/international-non-residents/information-been-moved/foreign-reporting/questions-answers-about-form-t1135.html',
+        sourceLabel: 'CRA Form T1135 Q&A',
+        nlmPrompt: 'Explain the Canadian tax obligations for Canadian-resident heirs who receive Trinidad & Tobago real estate (either by Deed of Gift or by Will): establishing ACB in CAD, Form T1135 CA$100,000 cost reporting rules for personal-use vs. rental/vacant land, and reporting ongoing foreign rental income.'
+      }
+    ];
+
+    function estimateStampDuty(valueTtd, propClass, firstTimeHomeowner) {
+      const val = Math.max(0, Number(valueTtd) || 0);
+      const bands = [];
+      let duty = 0;
+      let exemptUpTo = 0;
+      let note = '';
+
+      if (propClass === 'res_dwelling') {
+        if (firstTimeHomeowner) {
+          // IRD published FAQ lists TT$1,500,000 exemption; subsequent Finance Acts raised qualifying first-time cap up to TT$2,000,000.
+          exemptUpTo = 1500000;
+          const b1 = Math.min(val, 1500000);
+          bands.push({ label: '0% up to TT$1,500,000 (published IRD first-time baseline*)', amount: b1, rate: 0, tax: 0 });
+          let rem = Math.max(0, val - 1500000);
+          if (rem > 0) {
+            const b2 = Math.min(rem, 250000);
+            const t2 = b2 * 0.05;
+            bands.push({ label: '5% on TT$1,500,001 – TT$1,750,000', amount: b2, rate: 0.05, tax: t2 });
+            duty += t2;
+            rem -= b2;
+          }
+          if (rem > 0) {
+            const t3 = rem * 0.075;
+            bands.push({ label: '7.5% above TT$1,750,000', amount: rem, rate: 0.075, tax: t3 });
+            duty += t3;
+          }
+          note = '*Conservative baseline using published IRD FAQ (TT$1.5M exempt). Finance Act amendments extended qualifying first-time buyer relief up to TT$2.0M—confirm current BIR cap & whether Deeds of Gift qualify for the higher cap. Every joint recipient must individually be a first-time homeowner.';
+        } else {
+          exemptUpTo = 850000;
+          const b0 = Math.min(val, 850000);
+          bands.push({ label: '0% up to TT$850,000 (residential dwelling exemption)', amount: b0, rate: 0, tax: 0 });
+          let rem = Math.max(0, val - 850000);
+          if (rem > 0) {
+            const b1 = Math.min(rem, 400000);
+            const t1 = b1 * 0.03;
+            bands.push({ label: '3% on next TT$400,000 (TT$850k – TT$1.25M)', amount: b1, rate: 0.03, tax: t1 });
+            duty += t1;
+            rem -= b1;
+          }
+          if (rem > 0) {
+            const b2 = Math.min(rem, 500000);
+            const t2 = b2 * 0.05;
+            bands.push({ label: '5% on next TT$500,000 (TT$1.25M – TT$1.75M)', amount: b2, rate: 0.05, tax: t2 });
+            duty += t2;
+            rem -= b2;
+          }
+          if (rem > 0) {
+            const t3 = rem * 0.075;
+            bands.push({ label: '7.5% above TT$1,750,000', amount: rem, rate: 0.075, tax: t3 });
+            duty += t3;
+          }
+          note = 'Based on official IRD Residential Property Stamp Duty bands (non-first-time). BIR requires a certified valuation for Deeds of Gift.';
+        }
+      } else if (propClass === 'res_land') {
+        exemptUpTo = 450000;
+        const b0 = Math.min(val, 450000);
+        bands.push({ label: '0% up to TT$450,000 (residential land exemption)', amount: b0, rate: 0, tax: 0 });
+        let rem = Math.max(0, val - 450000);
+        if (rem > 0) {
+          const b1 = Math.min(rem, 200000);
+          const t1 = b1 * 0.02;
+          bands.push({ label: '2% on next TT$200,000 (TT$450k – TT$650k)', amount: b1, rate: 0.02, tax: t1 });
+          duty += t1;
+          rem -= b1;
+        }
+        if (rem > 0) {
+          const b2 = Math.min(rem, 200000);
+          const t2 = b2 * 0.05;
+          bands.push({ label: '5% on next TT$200,000 (TT$650k – TT$850k)', amount: b2, rate: 0.05, tax: t2 });
+          duty += t2;
+          rem -= b2;
+        }
+        if (rem > 0) {
+          const t3 = rem * 0.07;
+          bands.push({ label: '7% above TT$850,000', amount: rem, rate: 0.07, tax: t3 });
+          duty += t3;
+        }
+        note = 'Residential land without a dwelling has a TT$450,000 exemption (no first-time homeowner boost). Confirm current statutory tiers with BIR / T&T Attorney.';
+      } else {
+        exemptUpTo = 0;
+        let rem = val;
+        if (rem > 0) {
+          const b1 = Math.min(rem, 300000);
+          const t1 = b1 * 0.02;
+          bands.push({ label: '2% up to TT$300,000 (non-residential)', amount: b1, rate: 0.02, tax: t1 });
+          duty += t1;
+          rem -= b1;
+        }
+        if (rem > 0) {
+          const b2 = Math.min(rem, 100000);
+          const t2 = b2 * 0.05;
+          bands.push({ label: '5% on TT$300,001 – TT$400,000', amount: b2, rate: 0.05, tax: t2 });
+          duty += t2;
+          rem -= b2;
+        }
+        if (rem > 0) {
+          const t3 = rem * 0.07;
+          bands.push({ label: '7% above TT$400,000', amount: rem, rate: 0.07, tax: t3 });
+          duty += t3;
+        }
+        note = 'Commercial / agricultural / non-residential land receives no residential Stamp Duty exemption. Illustrative BIR tiers—confirm with your T&T Attorney.';
+      }
+
+      return { dutyTtd: Math.round(duty), exemptUpToTtd: exemptUpTo, bands, note };
+    }
+
+    function buildAnonymizedEstateContext() {
+      const fx = Number(state.profile.fxRateTtdToCad) || 0.205;
+      const props = state.properties || [];
+      const trinCount = props.filter(p => p.island === 'Trinidad').length;
+      const tobCount = props.filter(p => p.island === 'Tobago').length;
+      const overAcre = props.filter(p => (Number(p.acreage) || 0) > 1).length;
+      const tenanted = props.filter(p => p.hasTenants).length;
+      const oldLaw = props.filter(p => p.titleType === 'old_law_deed').length;
+      const rpo = props.filter(p => p.titleType === 'rpo_certificate').length;
+      const totalValTtd = props.reduce((s, p) => s + (Number(p.estimatedValueTtd) || 0), 0);
+
+      const heirs = state.heirs || [];
+      const ttHeirs = heirs.filter(h => h.citizenship === 'TT').length;
+      const caricomHeirs = heirs.filter(h => h.citizenship === 'CARICOM').length;
+      const foreignHeirs = heirs.filter(h => h.citizenship === 'Foreign').length;
+      const canHeirs = heirs.filter(h => (h.countryOfResidence || '').toLowerCase().includes('canada')).length;
+      const modeLabel = state.profile.mode === 'prepare_ahead' ? 'Prepare Ahead (testator is living)' : 'Active Administration (post-passing)';
+
+      return [
+        `Anonymized Estate Profile (Zero PII — no names, addresses, deed numbers, or PINs):`,
+        `- Planning Phase: ${modeLabel}`,
+        `- Testator: Resident in Trinidad & Tobago`,
+        `- Executor: Resident in Canada, dual Canadian & Trinidad & Tobago citizen`,
+        `- T&T Real Estate Holdings: ${props.length} total (${trinCount} Trinidad, ${tobCount} Tobago; ${overAcre} parcel(s) >1 acre; ${tenanted} tenanted/rental; ${oldLaw} Old Law Deed, ${rpo} RPO Certificate; approx. gross value ${fmtTtd(totalValTtd)} / ${fmtCad(totalValTtd * fx)})`,
+        `- Heirs: ${heirs.length} total (${ttHeirs} T&T citizens, ${caricomHeirs} CARICOM, ${foreignHeirs} Foreign nationals; ${canHeirs} resident in Canada)`
+      ].join('\n');
+    }
+
+    function renderConsultantTab() {
+      const fx = Number(state.profile.fxRateTtdToCad) || 0.205;
+      const subTabs = [
+        { id: 'comparator', label: 'Deed of Gift vs. Will' },
+        { id: 'library', label: 'Law & Tax Library' },
+        { id: 'notebooklm', label: 'NotebookLM Companion' }
+      ];
+
+      let bodyHtml = '';
+
+      if (consultantSubTab === 'comparator') {
+        const calc = giftCalc;
+        const effectiveFirstTime = calc.propClass === 'res_dwelling' && calc.firstTimeHomeowner;
+        const dutyRes = estimateStampDuty(calc.valueTtd, calc.propClass, effectiveFirstTime);
+        const fiaRisk = calc.heirCitizenship === 'Foreign' && (calc.island === 'Tobago' || (Number(calc.acreage) || 0) > 1);
+        const valCad = (Number(calc.valueTtd) || 0) * fx;
+        const t1135Risk = calc.heirInCanada && valCad >= 100000;
+
+        bodyHtml = `
+          <!-- INTERACTIVE SCENARIO CONTROLS -->
+          <section class="surface-card p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-semibold">Scenario Builder: Lifetime Deed of Gift vs. Passing by Will</h3>
+                <p class="text-xs text-[var(--muted-foreground)]">Select one of your logged T&amp;T properties or model a custom parcel to compare T&amp;T Stamp Duty, Foreign Investment Act rules, and CRA tax impact.</p>
+              </div>
+              <span class="badge soft-badge-tt shrink-0">Live T&amp;T / CRA Estimator</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+              <label class="block space-y-1.5 sm:col-span-2 lg:col-span-3">
+                <span class="text-[var(--muted-foreground)] font-medium">Load From Logged Estate Properties (Optional)</span>
+                <select onchange="selectGiftCalcProperty(this.value)" class="ctrl-input">
+                  <option value="custom" ${calc.selectedPropId === 'custom' ? 'selected' : ''}>Custom Scenario (enter values below)</option>
+                  ${state.properties.map(p => `<option value="${p.id}" ${calc.selectedPropId === p.id ? 'selected' : ''}>${esc(p.name)} — ${esc(p.island)}, ${p.acreage || '?'} ac · ${fmtTtd(p.estimatedValueTtd)}</option>`).join('')}
+                </select>
+              </label>
+
+              <label class="block space-y-1.5">
+                <span class="text-[var(--muted-foreground)] font-medium">Estimated Market Value (TTD)</span>
+                <input type="number" min="0" step="50000" value="${calc.valueTtd}" onchange="updateGiftCalcField('valueTtd', Number(this.value))" class="ctrl-input font-mono tabular-nums" />
+                <span class="text-[var(--muted-foreground)] tabular-nums">≈ ${fmtCad(valCad)} at ${fx} CAD/TTD</span>
+              </label>
+
+              <label class="block space-y-1.5">
+                <span class="text-[var(--muted-foreground)] font-medium">Property Classification (for Stamp Duty)</span>
+                <select onchange="updateGiftCalcField('propClass', this.value)" class="ctrl-input">
+                  <option value="res_dwelling" ${calc.propClass === 'res_dwelling' ? 'selected' : ''}>Residential Property (with Dwelling House)</option>
+                  <option value="res_land" ${calc.propClass === 'res_land' ? 'selected' : ''}>Residential Land Only (No Dwelling)</option>
+                  <option value="non_res" ${calc.propClass === 'non_res' ? 'selected' : ''}>Commercial / Agricultural / Non-Residential</option>
+                </select>
+              </label>
+
+              <label class="block space-y-1.5">
+                <span class="text-[var(--muted-foreground)] font-medium">Recipient Citizenship (FIA Check)</span>
+                <select onchange="updateGiftCalcField('heirCitizenship', this.value)" class="ctrl-input">
+                  <option value="TT" ${calc.heirCitizenship === 'TT' ? 'selected' : ''}>T&amp;T Citizen (Exempt from FIA)</option>
+                  <option value="CARICOM" ${calc.heirCitizenship === 'CARICOM' ? 'selected' : ''}>CARICOM National</option>
+                  <option value="Foreign" ${calc.heirCitizenship === 'Foreign' ? 'selected' : ''}>Foreign National (FIA Rules Apply)</option>
+                </select>
+              </label>
+
+              <label class="block space-y-1.5">
+                <span class="text-[var(--muted-foreground)] font-medium">Island</span>
+                <select onchange="updateGiftCalcField('island', this.value)" class="ctrl-input">
+                  <option value="Trinidad" ${calc.island === 'Trinidad' ? 'selected' : ''}>Trinidad</option>
+                  <option value="Tobago" ${calc.island === 'Tobago' ? 'selected' : ''}>Tobago (Strict FIA)</option>
+                </select>
+              </label>
+
+              <label class="block space-y-1.5">
+                <span class="text-[var(--muted-foreground)] font-medium">Approximate Acreage</span>
+                <input type="number" min="0" step="0.05" value="${calc.acreage}" onchange="updateGiftCalcField('acreage', Number(this.value))" class="ctrl-input font-mono tabular-nums" />
+              </label>
+
+              <div class="flex flex-col justify-center gap-2.5 pt-1">
+                <label class="inline-flex items-center gap-2.5 min-h-[32px] cursor-pointer ${calc.propClass !== 'res_dwelling' ? 'opacity-50' : ''}">
+                  <input type="checkbox" ${effectiveFirstTime ? 'checked' : ''} ${calc.propClass !== 'res_dwelling' ? 'disabled' : ''} onchange="updateGiftCalcField('firstTimeHomeowner', this.checked)" class="w-4 h-4 accent-[#CE1126]" />
+                  <span>All recipients are First-Time Homeowners</span>
+                </label>
+                <label class="inline-flex items-center gap-2.5 min-h-[32px] cursor-pointer">
+                  <input type="checkbox" ${calc.heirInCanada ? 'checked' : ''} onchange="updateGiftCalcField('heirInCanada', this.checked)" class="w-4 h-4 accent-[#CE1126]" />
+                  <span>Recipient lives in Canada (CRA check)</span>
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <!-- SIDE-BY-SIDE COMPARISON CARDS -->
+          <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <!-- OPTION 1: DEED OF GIFT -->
+            <article class="surface-card p-4 sm:p-5 space-y-4 flex flex-col justify-between">
+              <div class="space-y-4">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-[#CE1126]">Option 1 · Lifetime Transfer</span>
+                    <h3 class="text-base font-semibold mt-0.5">Deed of Gift (Now, While Living)</h3>
+                  </div>
+                  <span class="badge soft-badge-warning shrink-0">Dutiable Instrument</span>
+                </div>
+
+                <div class="surface-inset p-4 space-y-1">
+                  <div class="text-xs text-[var(--muted-foreground)]">Estimated T&amp;T Stamp Duty (BIR Valuation Required)</div>
+                  <div class="flex flex-wrap items-baseline gap-2">
+                    <span class="text-2xl font-bold tabular-nums">${fmtTtd(dutyRes.dutyTtd)}</span>
+                    <span class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]">≈ ${fmtCad(dutyRes.dutyTtd * fx)}</span>
+                  </div>
+                  <div class="text-xs text-[var(--muted-foreground)]">+ T&amp;T Attorney drafting, title search, certified valuation &amp; registration fees</div>
+                </div>
+
+                <details class="detail-expander">
+                  <summary><span>View Stamp Duty band breakdown (${dutyRes.bands.length} bands)</span></summary>
+                  <div class="p-3.5 space-y-2 text-xs">
+                    ${dutyRes.bands.map(b => `
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-[var(--muted-foreground)]">${esc(b.label)}</span>
+                        <span class="font-mono tabular-nums font-medium shrink-0">${fmtTtd(Math.round(b.tax))}</span>
+                      </div>
+                    `).join('')}
+                    <p class="pt-2 border-t border-[var(--card-border)] text-[var(--muted-foreground)] leading-relaxed">${esc(dutyRes.note)}</p>
+                  </div>
+                </details>
+
+                <ul class="space-y-2 text-xs leading-relaxed">
+                  <li class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+                    <strong>Bypasses Probate Later:</strong> Property is removed from the estate now, avoiding Supreme Court Probate wait times and Form 22 inclusion for this parcel.
+                  </li>
+                  <li class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+                    <strong>Control &amp; Life Interest Trade-Off:</strong> Legal ownership passes immediately unless a <em>Life Interest</em> is drafted into the deed (which still triggers Stamp Duty and requires local counsel).
+                  </li>
+                  ${effectiveFirstTime ? `
+                    <li class="p-2.5 rounded-lg soft-badge-warning">
+                      <strong>IRD Clawback &amp; Joint-Owner Rule:</strong> Every joint recipient on the deed must individually qualify as a first-time homeowner. Changing use away from residential within 1 year claws back 100% of relief (50% within 2 years) + TT$15,000 penalty if unreported.
+                    </li>
+                  ` : ''}
+                  ${fiaRisk ? `
+                    <li class="p-2.5 rounded-lg soft-badge-error">
+                      <strong>Foreign Investment Act Trigger:</strong> Gifting ${calc.island === 'Tobago' ? 'land in Tobago' : 'over 1 acre in Trinidad'} to a foreign national still triggers an FIA land-holding licence requirement—a Deed of Gift does not bypass the FIA.
+                    </li>
+                  ` : ''}
+                  ${calc.heirInCanada ? `
+                    <li class="p-2.5 rounded-lg ${t1135Risk ? 'soft-badge-warning' : 'bg-[var(--background)] border border-[var(--card-border)]'}">
+                      <strong>Canadian CRA Impact:</strong> No Canadian gift tax on receipt. The heir's Canadian ACB equals FMV on the gift date (keep the certified T&amp;T valuation). ${t1135Risk ? 'Because value exceeds CA$100,000, Form T1135 reporting starts immediately if the property is rented or held as vacant/investment land (not strictly personal-use).' : 'Any Trinidad rental income becomes reportable to CRA immediately.'}
+                    </li>
+                  ` : ''}
+                </ul>
+              </div>
+            </article>
+
+            <!-- OPTION 2: BY WILL / PROBATE -->
+            <article class="surface-card p-4 sm:p-5 space-y-4 flex flex-col justify-between">
+              <div class="space-y-4">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-[var(--success)]">Option 2 · Estate Transfer</span>
+                    <h3 class="text-base font-semibold mt-0.5">Transfer by Will (Probate &amp; Deed of Assent)</h3>
+                  </div>
+                  <span class="badge soft-badge-success shrink-0">TT$0 Estate Duty</span>
+                </div>
+
+                <div class="surface-inset p-4 space-y-1">
+                  <div class="text-xs text-[var(--muted-foreground)]">T&amp;T Estate Duty / Inheritance Tax / Stamp Duty on Assent</div>
+                  <div class="flex flex-wrap items-baseline gap-2">
+                    <span class="text-2xl font-bold tabular-nums text-[var(--success)]">TT$0</span>
+                    ${dutyRes.dutyTtd > 0 ? `<span class="badge soft-badge-success">Avoids ~${fmtTtd(dutyRes.dutyTtd)} Stamp Duty</span>` : ''}
+                  </div>
+                  <div class="text-xs text-[var(--muted-foreground)]">+ T&amp;T Probate Attorney fees, Supreme Court filing fees, Date-of-Death valuation &amp; Deed of Assent</div>
+                </div>
+
+                <ul class="space-y-2 text-xs leading-relaxed">
+                  <li class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+                    <strong>Father Retains Full Control:</strong> Keeps legal title, rental income, and flexibility to sell, refinance, or revise his Will during his lifetime.
+                  </li>
+                  <li class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+                    <strong>Probate Timeline &amp; Local Attorney Required:</strong> Estates over TT$4,800 must file at the Supreme Court Probate Registry through a T&amp;T Attorney-at-Law (commonly 6–18+ months before Deeds of Assent are registered).
+                  </li>
+                  ${fiaRisk ? `
+                    <li class="p-2.5 rounded-lg soft-badge-error">
+                      <strong>Foreign Investment Act Still Applies:</strong> Inheriting ${calc.island === 'Tobago' ? 'Tobago land' : 'over 1 acre in Trinidad'} as a foreign national triggers FIA review. Discuss with a T&amp;T Attorney whether directing an estate sale and cash payout avoids licence delays.
+                    </li>
+                  ` : ''}
+                  ${calc.heirInCanada ? `
+                    <li class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+                      <strong>Canadian CRA Impact:</strong> No Canadian inheritance tax. Date-of-Death FMV (converted to CAD) sets the heir's ACB—order a Chartered Valuation immediately after passing. Form T1135 &amp; rental reporting begin only once the heir holds title or beneficial entitlement.
+                    </li>
+                  ` : ''}
+                  <li class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+                    <strong>Executor CRA Residency Watch:</strong> While probate is open, a Canadian-resident executor managing T&amp;T rental properties should verify CRA Folio S6-F1-C1 (T3 Trust residency risk) with a Canadian CPA.
+                  </li>
+                </ul>
+              </div>
+            </article>
+          </section>
+
+          <!-- COMPARATOR ACTION STRIP -->
+          <section class="surface-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="text-xs text-[var(--muted-foreground)]">
+              Ready to vet this exact scenario with local counsel or your NotebookLM document pack?
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2 shrink-0">
+              <button type="button" onclick="addGiftVerificationTasks()" class="ctrl-btn btn-tt-secondary">+ Add Verification Questions to Playbook</button>
+              <button type="button" onclick="copyComparatorPrompt()" class="ctrl-btn btn-tt-primary">Copy Prompt for NotebookLM</button>
+            </div>
+          </section>
+        `;
+      } else if (consultantSubTab === 'library') {
+        const topics = ['all', 'Probate', 'Property', 'T&T Tax', 'Canada / CRA'];
+        const q = (consultantSearch || '').trim().toLowerCase();
+        const filteredBriefs = LAW_TAX_BRIEFS.filter(b => {
+          const matchTopic = consultantTopic === 'all' || b.topic === consultantTopic;
+          const matchQ = !q || (b.title + ' ' + b.citation + ' ' + b.summary + ' ' + b.questions.join(' ')).toLowerCase().includes(q);
+          return matchTopic && matchQ;
+        });
+
+        bodyHtml = `
+          <section class="surface-card p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-semibold">Official Law &amp; Tax Briefs (${filteredBriefs.length}/${LAW_TAX_BRIEFS.length})</h3>
+                <p class="text-xs text-[var(--muted-foreground)]">Plain-English guides anchored in Trinidad &amp; Tobago legislation and CRA folios, with expert-vetting checklists.</p>
+              </div>
+              <input id="consultant-search-input" type="search" value="${esc(consultantSearch)}" oninput="updateConsultantSearch(this.value)" placeholder="Search Deed of Gift, Form 22, FIA, T1135..." class="ctrl-input lg:w-72" />
+            </div>
+
+            <div class="tab-strip" role="group" aria-label="Filter law briefs by topic">
+              ${topics.map(tp => `
+                <button type="button" onclick="setConsultantTopic('${tp}')" class="filter-pill" aria-pressed="${consultantTopic === tp}">${tp === 'all' ? 'All Topics' : tp}</button>
+              `).join('')}
+            </div>
+
+            ${filteredBriefs.length === 0 ? `
+              <div class="p-6 text-center text-xs text-[var(--muted-foreground)] border border-dashed border-[var(--border)] rounded-lg">No briefs match "${esc(consultantSearch)}". Try clearing the search or filter.</div>
+            ` : `
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                ${filteredBriefs.map(b => `
+                  <article class="surface-inset p-4 space-y-3 flex flex-col justify-between">
+                    <div class="space-y-2.5">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="badge ${b.topic === 'Canada / CRA' ? 'soft-badge-warning' : 'soft-badge-tt'}">${esc(b.topic)}</span>
+                        <span class="text-xs text-[var(--muted-foreground)]">${esc(b.citation)}</span>
+                      </div>
+                      <h4 class="text-sm sm:text-base font-semibold leading-snug">${esc(b.title)}</h4>
+                      <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${esc(b.summary)}</p>
+
+                      <details class="detail-expander">
+                        <summary><span>Questions to Vet with Local Experts (${b.questions.length})</span></summary>
+                        <ul class="p-3.5 list-disc pl-7 space-y-1.5 text-xs text-[var(--muted-foreground)] leading-relaxed">
+                          ${b.questions.map(qn => `<li>${esc(qn)}</li>`).join('')}
+                        </ul>
+                      </details>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[var(--card-border)] text-xs">
+                      <a href="${esc(b.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="inline-action text-[#CE1126] hover:underline font-medium">
+                        ${esc(b.sourceLabel)} ↗
+                      </a>
+                      <button type="button" onclick="copyBriefPrompt('${b.id}')" class="ctrl-btn btn-tt-ghost sm:!min-h-[36px] !px-3 !text-xs">Copy Prompt for NotebookLM</button>
+                    </div>
+                  </article>
+                `).join('')}
+              </div>
+            `}
+          </section>
+        `;
+      } else {
+        const savedUrl = (state.consultant && state.consultant.notebookLmUrl) || '';
+        const launchUrl = savedUrl && savedUrl.startsWith('http') ? savedUrl : 'https://notebooklm.google.com/';
+        const anonContext = buildAnonymizedEstateContext();
+        const groups = [...new Set(OFFICIAL_PUBLIC_SOURCES.map(s => s.group))];
+
+        bodyHtml = `
+          <!-- 1. CONNECT YOUR PRIVATE NOTEBOOKLM -->
+          <section class="surface-card p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div class="space-y-1">
+                <span class="text-xs font-semibold uppercase tracking-wider text-[#CE1126]">Free Grounded Document Chat · Zero Backend Cost</span>
+                <h3 class="text-base font-semibold">1. Link Your Private Google NotebookLM</h3>
+                <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+                  Create a free notebook at <strong>notebooklm.google.com</strong>, add the 15 official public T&amp;T &amp; CRA sources below, then paste your notebook URL here for 1-click launching. Saved strictly in this browser.
+                </p>
+              </div>
+              <a href="${esc(launchUrl)}" target="_blank" rel="noopener noreferrer" class="ctrl-btn btn-tt-primary shrink-0">
+                ${savedUrl ? 'Open My NotebookLM ↗' : 'Open NotebookLM ↗'}
+              </a>
+            </div>
+
+            <form onsubmit="saveNotebookLmUrl(event)" class="flex flex-col sm:flex-row gap-2 text-xs">
+              <input name="notebookLmUrl" type="url" value="${esc(savedUrl)}" placeholder="https://notebooklm.google.com/notebook/..." class="ctrl-input flex-1" aria-label="Your NotebookLM URL" />
+              <button type="submit" class="ctrl-btn btn-tt-secondary shrink-0">Save Link Locally</button>
+            </form>
+
+            <div class="px-3.5 py-2.5 rounded-lg soft-badge-success text-xs leading-relaxed">
+              <strong>Privacy Guardrail:</strong> Keep <strong>only official public statutes &amp; government PDFs</strong> in NotebookLM—never upload real family names, wills, deeds, or Valuation PINs. Use the Anonymized Prompt Studio below to ask tailored questions safely.
+            </div>
+          </section>
+
+          <!-- 2. ANONYMIZED (ZERO-PII) PROMPT STUDIO -->
+          <section class="surface-card p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-semibold">2. Anonymized Prompt Studio (Zero PII)</h3>
+                <p class="text-xs text-[var(--muted-foreground)]">Auto-builds a safe, zero-name summary from your logged estate so NotebookLM answers with exact citations tailored to your situation.</p>
+              </div>
+              <button type="button" onclick="copyNotebookLmRules()" class="ctrl-btn btn-tt-ghost shrink-0">Copy Grounding Rules</button>
+            </div>
+
+            <div class="surface-inset p-3.5 space-y-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-1.5 text-xs">
+                <span class="font-semibold">Live Zero-PII Context (Included Automatically)</span>
+                <span class="badge soft-badge-success">No Names · No PINs · No Deeds</span>
+              </div>
+              <pre class="text-xs text-[var(--muted-foreground)] whitespace-pre-wrap font-mono leading-relaxed">${esc(anonContext)}</pre>
+            </div>
+
+            <div class="space-y-2">
+              <div class="text-xs font-medium text-[var(--muted-foreground)]">One-Click Research Prompts (Copies Question + Anonymized Context):</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                ${NOTEBOOKLM_STARTER_PROMPTS.map((sp, idx) => `
+                  <button type="button" onclick="copyStarterPrompt(${idx})" class="surface-inset p-3 text-left hover:border-[#CE1126] transition cursor-pointer min-h-[44px] space-y-1">
+                    <div class="text-xs font-semibold text-[var(--foreground)]">${esc(sp.label)}</div>
+                    <div class="text-xs text-[var(--muted-foreground)] line-clamp-2">${esc(sp.q)}</div>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="space-y-2 pt-2 border-t border-[var(--card-border)]">
+              <label class="block space-y-1.5 text-xs">
+                <span class="font-medium text-[var(--muted-foreground)]">Or Ask Your Own Custom Question (Auto-Wraps with Anonymized Context &amp; Citation Rules):</span>
+                <textarea id="custom-nlm-question" rows="2" placeholder="e.g., If father deeds a house to two children jointly and only one is a first-time homeowner, how is T&T Stamp Duty calculated?" class="ctrl-input"></textarea>
+              </label>
+              <div class="flex justify-end">
+                <button type="button" onclick="copyCustomConsultantPrompt()" class="ctrl-btn btn-tt-primary w-full sm:w-auto">Copy Custom Question + Safe Context</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- 3. CURATED OFFICIAL PUBLIC SOURCE PACK (15 VERIFIED URLS) -->
+          <section class="surface-card p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-semibold">3. Verified Official Public Source Pack (${OFFICIAL_PUBLIC_SOURCES.length} Sources)</h3>
+                <p class="text-xs text-[var(--muted-foreground)]">Add these official Trinidad &amp; Tobago and CRA government pages/PDFs as sources in NotebookLM.</p>
+              </div>
+              <button type="button" onclick="copyAllSourceUrls()" class="ctrl-btn btn-tt-secondary shrink-0">Copy All ${OFFICIAL_PUBLIC_SOURCES.length} Source URLs</button>
+            </div>
+
+            <div class="space-y-4">
+              ${groups.map(grp => {
+                const items = OFFICIAL_PUBLIC_SOURCES.filter(s => s.group === grp);
+                return `
+                  <div class="space-y-2">
+                    <h4 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">${esc(grp)}</h4>
+                    <div class="divide-y divide-[var(--card-border)] border border-[var(--card-border)] rounded-lg bg-[var(--background)]">
+                      ${items.map(s => `
+                        <div class="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                          <div class="min-w-0 space-y-0.5">
+                            <div class="font-medium text-sm leading-snug">${esc(s.title)}</div>
+                            <div class="text-[var(--muted-foreground)] truncate font-mono text-[11px]">${esc(s.url)}</div>
+                          </div>
+                          <div class="flex items-center gap-2 shrink-0">
+                            <span class="badge soft-badge-neutral hidden sm:inline-flex">${esc(s.agency)}</span>
+                            <a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" class="ctrl-btn btn-tt-ghost sm:!min-h-[36px] !px-3 !text-xs">Open ↗</a>
+                            <button type="button" onclick="copySourceUrl('${s.id}')" class="ctrl-btn btn-tt-secondary sm:!min-h-[36px] !px-3 !text-xs">Copy URL</button>
+                          </div>
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </section>
+        `;
+      }
+
+      return `
+        <div class="space-y-4">
+          <!-- CONSULTANT HEADER + DISCLAIMER + SUB-TAB SWITCHER -->
+          <section class="surface-card p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div class="space-y-1">
+                <span class="text-xs font-semibold uppercase tracking-wider text-[#CE1126]">T&amp;T &amp; Canada Research Consultant</span>
+                <h2 class="text-base sm:text-lg font-semibold leading-snug">Probate, Property &amp; Cross-Border Tax Guidance</h2>
+                <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+                  Research Trinidad &amp; Tobago and CRA rules—including <strong>Deed of Gift vs. Will</strong>—using verified official public sources, then vet decisions with a local T&amp;T Attorney-at-Law and a Canadian cross-border CPA.
+                </p>
+              </div>
+              <div class="flex flex-wrap gap-2 shrink-0" role="tablist" aria-label="Law and Tax tools">
+                ${subTabs.map(st => `
+                  <button type="button" role="tab" aria-selected="${consultantSubTab === st.id}" onclick="setConsultantSubTab('${st.id}')" class="filter-pill" aria-pressed="${consultantSubTab === st.id}">${esc(st.label)}</button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="px-3.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-xs text-[var(--muted-foreground)]">
+              <strong>Informational Research Only (Not Legal or Tax Advice):</strong> Statutory Stamp Duty caps, Finance Act amendments, and CRA trust interpretations change periodically. Always confirm calculations and deeds with a licensed T&amp;T Attorney-at-Law and Canadian CPA.
+            </div>
+          </section>
+
+          ${bodyHtml}
+        </div>
+      `;
+    }
+
     function renderPrintBinder() {
       const fx = Number(state.profile.fxRateTtdToCad) || 0.205;
       const first72 = state.tasks.filter(t => t.phase === 'first_72h');
@@ -2833,6 +3548,7 @@
       else if (activeTab === 'heirs') root.innerHTML = renderHeirsTab();
       else if (activeTab === 'vault') root.innerHTML = renderVaultTab();
       else if (activeTab === 'ledger') root.innerHTML = renderLedgerTab();
+      else if (activeTab === 'consultant') root.innerHTML = renderConsultantTab();
       renderPrintBinder();
     }
 
@@ -2857,6 +3573,180 @@
     window.updateHeirSearch = (v) => { heirSearch = v; renderAll(); const el = document.getElementById('heir-search-input'); if (el) { el.focus(); el.setSelectionRange(v.length, v.length); } };
     window.updateHeirCitizenFilter = (v) => { heirCitizenFilter = v; renderAll(); };
     window.setVaultFilter = (v) => { vaultCategoryFilter = v; renderAll(); };
+
+    const NOTEBOOKLM_STARTER_PROMPTS = [
+      {
+        label: 'Deed of Gift vs. Will Strategy',
+        q: 'Given our anonymized estate profile, what are the key T&T Stamp Duty, BIR valuation, Life Interest, and CRA tax differences between deeding properties to heirs now via Deed of Gift versus leaving them by Will?'
+      },
+      {
+        label: 'Tobago & >1 Acre FIA Check',
+        q: 'Explain how the Trinidad & Tobago Foreign Investment Act applies to our anonymized estate profile—specifically for a dual-citizen executor vs. foreign-national heirs receiving Tobago land or parcels >1 acre in Trinidad.'
+      },
+      {
+        label: 'Step-by-Step T&T Probate Filing',
+        q: 'Using the Judiciary Non-Contentious Probate Booklet and Annotated Forms, outline the required forms, Form 22 local-asset rules, and common Registry requisitions for our multi-property estate.'
+      },
+      {
+        label: 'CRA T3 Trust Residency Risk',
+        q: 'Using CRA Folio S6-F1-C1 and the T3 Trust Guide, assess the Canadian tax residency risk of a Canadian-resident executor managing a Trinidadian estate with rental property, and list questions for a Canadian CPA.'
+      },
+      {
+        label: 'Canadian Heirs: ACB & T1135',
+        q: 'Explain how Canadian-resident heirs establish their Adjusted Cost Base (ACB) in CAD for inherited or gifted T&T real estate and when CRA Form T1135 applies.'
+      },
+      {
+        label: 'Canadian Apostille Checklist',
+        q: 'Which estate affidavits or powers of attorney signed in Canada need Canadian notarization and a Hague Apostille via Global Affairs Canada / provincial authorities before being sent to Trinidad?'
+      }
+    ];
+
+    async function copyTextSafe(text, successMsg) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        showToast(successMsg || 'Copied to clipboard');
+      } catch {
+        openModal('Copy Prompt / Text', 'Clipboard access was blocked—select and copy below', `
+          <textarea rows="8" readonly class="ctrl-input font-mono text-xs">${esc(text)}</textarea>
+          <div class="flex justify-end pt-2"><button type="button" onclick="closeModal()" class="ctrl-btn btn-tt-primary">Done</button></div>
+        `);
+      }
+    }
+
+    function wrapNotebookLmPrompt(questionText) {
+      return `${buildAnonymizedEstateContext()}\n\nResearch Question:\n${questionText}\n\nPlease cite the exact Trinidad & Tobago Act, section, or CRA guide page from the notebook sources, flag any Finance Act threshold to confirm with BIR/counsel, and end with specific questions to vet with a T&T Attorney-at-Law and a Canadian cross-border CPA.`;
+    }
+
+    window.setConsultantSubTab = (sub) => { consultantSubTab = sub; renderAll(); };
+    window.setConsultantTopic = (tp) => { consultantTopic = tp; renderAll(); };
+    window.updateConsultantSearch = (v) => {
+      consultantSearch = v;
+      renderAll();
+      const el = document.getElementById('consultant-search-input');
+      if (el) { el.focus(); el.setSelectionRange(v.length, v.length); }
+    };
+
+    window.selectGiftCalcProperty = (propId) => {
+      giftCalc.selectedPropId = propId;
+      if (propId !== 'custom') {
+        const p = state.properties.find(x => x.id === propId);
+        if (p) {
+          giftCalc.valueTtd = Number(p.estimatedValueTtd) || 0;
+          giftCalc.island = p.island || 'Trinidad';
+          giftCalc.acreage = Number(p.acreage) || 0.25;
+          if (p.useType === 'commercial') giftCalc.propClass = 'non_res';
+          else if (p.useType === 'vacant_land') giftCalc.propClass = 'res_land';
+          else giftCalc.propClass = 'res_dwelling';
+
+          // Infer citizenship & Canada residency from mapped heirs if available
+          const mapped = state.bequests.filter(b => b.assetType === 'property' && b.assetId === p.id);
+          const mappedHeirs = mapped.map(b => state.heirs.find(h => h.id === b.heirId)).filter(Boolean);
+          if (mappedHeirs.length > 0) {
+            if (mappedHeirs.some(h => h.citizenship === 'Foreign')) giftCalc.heirCitizenship = 'Foreign';
+            else if (mappedHeirs.some(h => h.citizenship === 'CARICOM')) giftCalc.heirCitizenship = 'CARICOM';
+            else giftCalc.heirCitizenship = 'TT';
+            giftCalc.heirInCanada = mappedHeirs.some(h => (h.countryOfResidence || '').toLowerCase().includes('canada'));
+          }
+        }
+      }
+      renderAll();
+    };
+
+    window.updateGiftCalcField = (field, value) => {
+      giftCalc[field] = value;
+      if (field !== 'selectedPropId') giftCalc.selectedPropId = 'custom';
+      renderAll();
+    };
+
+    window.addGiftVerificationTasks = async () => {
+      const calc = giftCalc;
+      const clsLabel = calc.propClass === 'res_dwelling' ? 'residential dwelling' : calc.propClass === 'res_land' ? 'residential land' : 'non-residential property';
+      addFollowUpTask(
+        `Vet Deed of Gift vs. Will Stamp Duty (${calc.island}, ~${fmtTtd(calc.valueTtd)} ${clsLabel})`,
+        'T&T Attorney-at-Law',
+        `Confirm current Finance Act Stamp Duty cap, BIR certified valuation cost, and whether a Life Interest deed or Will + Deed of Assent is better. Generated from Law & Tax Comparator.`
+      );
+      if (calc.heirInCanada) {
+        addFollowUpTask(
+          `Confirm Canadian CRA ACB & Form T1135 impact of lifetime gift vs. inheritance`,
+          'Canadian Cross-Border CPA',
+          `Verify Date-of-Gift vs. Date-of-Death valuation requirements and Form T1135 triggers for Canadian-resident heirs.`
+        );
+      }
+      if (calc.heirCitizenship === 'Foreign' && (calc.island === 'Tobago' || (Number(calc.acreage) || 0) > 1)) {
+        addFollowUpTask(
+          `Verify Foreign Investment Act (FIA) licence for ${calc.island} parcel (${calc.acreage} ac) & foreign-national heir`,
+          'T&T Attorney-at-Law',
+          `Check whether FIA licence is required under either Deed of Gift or Will, or whether Will should authorize sale & cash distribution.`
+        );
+      }
+      await persistState();
+      renderAll();
+      showToast('Added expert verification questions to your Prepare Ahead Playbook');
+    };
+
+    window.copyComparatorPrompt = () => {
+      const calc = giftCalc;
+      const clsLabel = calc.propClass === 'res_dwelling' ? 'Residential Property with Dwelling' : calc.propClass === 'res_land' ? 'Residential Land Only (No Dwelling)' : 'Commercial / Agricultural / Non-Residential';
+      const q = `Analyze transferring a ${clsLabel} in ${calc.island} (${calc.acreage} acres, est. value ${fmtTtd(calc.valueTtd)}) to a recipient with ${calc.heirCitizenship} citizenship (${calc.heirInCanada ? 'living in Canada' : 'living outside Canada'}, ${calc.firstTimeHomeowner ? 'first-time homeowner' : 'non-first-time homeowner'}) via a lifetime Deed of Gift (with or without Life Interest) versus leaving it by Will through probate and a Deed of Assent.`;
+      copyTextSafe(wrapNotebookLmPrompt(q), 'Copied Deed of Gift vs. Will scenario prompt (zero PII) for NotebookLM');
+    };
+
+    window.copyBriefPrompt = (briefId) => {
+      const b = LAW_TAX_BRIEFS.find(x => x.id === briefId);
+      if (!b) return;
+      copyTextSafe(wrapNotebookLmPrompt(b.nlmPrompt), `Copied "${b.title}" prompt for NotebookLM`);
+    };
+
+    window.copyStarterPrompt = (idx) => {
+      const sp = NOTEBOOKLM_STARTER_PROMPTS[idx];
+      if (!sp) return;
+      copyTextSafe(wrapNotebookLmPrompt(sp.q), `Copied "${sp.label}" prompt (zero PII) for NotebookLM`);
+    };
+
+    window.copyCustomConsultantPrompt = () => {
+      const el = document.getElementById('custom-nlm-question');
+      const q = (el && el.value || '').trim();
+      if (!q) return showToast('Enter a question above first');
+      copyTextSafe(wrapNotebookLmPrompt(q), 'Copied custom question + anonymized context for NotebookLM');
+    };
+
+    window.copyNotebookLmRules = () => {
+      copyTextSafe(NOTEBOOKLM_GROUNDING_RULES, 'Copied NotebookLM grounding & citation rules');
+    };
+
+    window.copySourceUrl = (srcId) => {
+      const s = OFFICIAL_PUBLIC_SOURCES.find(x => x.id === srcId);
+      if (!s) return;
+      copyTextSafe(s.url, `Copied URL: ${s.agency}`);
+    };
+
+    window.copyAllSourceUrls = () => {
+      const text = OFFICIAL_PUBLIC_SOURCES.map(s => s.url).join('\n');
+      copyTextSafe(text, `Copied all ${OFFICIAL_PUBLIC_SOURCES.length} official T&T & CRA source URLs`);
+    };
+
+    window.saveNotebookLmUrl = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const url = (fd.get('notebookLmUrl') || '').trim();
+      if (!state.consultant) state.consultant = { notebookLmUrl: '' };
+      state.consultant.notebookLmUrl = url;
+      await persistState();
+      renderAll();
+      showToast(url ? 'Saved NotebookLM link locally in this browser' : 'Cleared saved NotebookLM link');
+    };
 
     window.openInterview = async (sitDown) => {
       if (!state.interview) state.interview = defaultInterviewState();
