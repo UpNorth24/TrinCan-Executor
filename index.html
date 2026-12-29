@@ -330,6 +330,28 @@
 
     .ring-track { stroke: var(--border); }
     .ring-fill { stroke: #CE1126; transition: stroke-dashoffset 0.45s ease; }
+    .voice-btn-speaking {
+      background: #111315 !important;
+      color: #FFFFFF !important;
+      border-color: #111315 !important;
+    }
+    .voice-btn-listening {
+      background: #CE1126 !important;
+      color: #FFFFFF !important;
+      border-color: #CE1126 !important;
+    }
+    .voice-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background: currentColor;
+      display: inline-block;
+      animation: voicePulse 1.1s ease-in-out infinite;
+    }
+    @keyframes voicePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.78); }
+    }
     .modal-backdrop {
       background: color-mix(in srgb, var(--background) 78%, transparent);
       backdrop-filter: blur(4px);
@@ -441,7 +463,7 @@
     <!-- FOOTER DISCLAIMER -->
     <footer class="text-xs text-[var(--muted-foreground)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-3 border-t border-[var(--border)]">
       <span>Workflow &amp; readiness organizer only — not legal or tax advice. Confirm filings with a T&amp;T Attorney-at-Law and a Canadian cross-border CPA.</span>
-      <span class="font-mono tabular-nums shrink-0">Pilot v1.4 · T&amp;T Edition · Local Device Storage</span>
+      <span class="font-mono tabular-nums shrink-0">Pilot v1.5 · T&amp;T Edition · Local Device Storage</span>
     </footer>
   </div>
 
@@ -920,6 +942,172 @@
       clearTimeout(el._timer);
       el._timer = setTimeout(() => el.classList.add('hidden'), 3200);
     }
+
+    // =========================================================================
+    // 3B. SAFE VOICE HYBRID ENGINE (100% LOCAL READ-ALOUD + OPT-IN DICTATION)
+    // =========================================================================
+    const SafeVoice = (() => {
+      let speakingKey = null;
+      let listeningInputId = null;
+      let activeRecognition = null;
+
+      const hasTTS = () => typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+      const getSTTClass = () => typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition || null) : null;
+      const hasSTT = () => Boolean(getSTTClass());
+
+      function syncVoiceButtons() {
+        document.querySelectorAll('[data-tts-key]').forEach(btn => {
+          const isActive = speakingKey === btn.getAttribute('data-tts-key');
+          btn.classList.toggle('voice-btn-speaking', isActive);
+          btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+          const lbl = btn.querySelector('[data-voice-label]');
+          if (lbl) lbl.textContent = isActive ? 'Stop' : (btn.getAttribute('data-idle-label') || 'Listen');
+        });
+        document.querySelectorAll('[data-stt-target]').forEach(btn => {
+          const isActive = listeningInputId === btn.getAttribute('data-stt-target');
+          btn.classList.toggle('voice-btn-listening', isActive);
+          btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+          const lbl = btn.querySelector('[data-voice-label]');
+          const dot = btn.querySelector('[data-voice-dot]');
+          if (lbl) lbl.textContent = isActive ? 'Listening… Tap to Stop' : (btn.getAttribute('data-idle-label') || 'Dictate');
+          if (dot) dot.classList.toggle('hidden', !isActive);
+        });
+      }
+
+      function stopSpeaking() {
+        if (hasTTS()) {
+          try { window.speechSynthesis.cancel(); } catch {}
+        }
+        speakingKey = null;
+        syncVoiceButtons();
+      }
+
+      function stopListening() {
+        if (activeRecognition) {
+          try { activeRecognition.stop(); } catch {}
+          activeRecognition = null;
+        }
+        listeningInputId = null;
+        syncVoiceButtons();
+      }
+
+      function stopAll() {
+        stopSpeaking();
+        stopListening();
+      }
+
+      function toggleSpeak(key, text) {
+        if (!hasTTS()) return showToast('Read-aloud is not supported in this browser');
+        if (speakingKey === key) {
+          stopSpeaking();
+          return;
+        }
+        stopAll();
+        const cleanText = String(text || '').replace(/\s+/g, ' ').trim();
+        if (!cleanText) return;
+        const utter = new SpeechSynthesisUtterance(cleanText);
+        utter.lang = 'en-CA';
+        utter.rate = 0.98;
+        speakingKey = key;
+        syncVoiceButtons();
+        utter.onend = () => { if (speakingKey === key) { speakingKey = null; syncVoiceButtons(); } };
+        utter.onerror = () => { if (speakingKey === key) { speakingKey = null; syncVoiceButtons(); } };
+        try {
+          window.speechSynthesis.speak(utter);
+        } catch {
+          speakingKey = null;
+          syncVoiceButtons();
+          showToast('Could not start read-aloud in this browser');
+        }
+      }
+
+      function toggleDictation(inputId, fieldLabel) {
+        const STT = getSTTClass();
+        if (!STT) return showToast('Voice dictation is unavailable in this browser — use your device keyboard mic');
+        if (listeningInputId === inputId) {
+          stopListening();
+          return;
+        }
+        const target = document.getElementById(inputId);
+        if (!target) return;
+        stopAll();
+
+        const rec = new STT();
+        rec.lang = 'en-CA';
+        rec.interimResults = false;
+        rec.continuous = false;
+        rec.maxAlternatives = 1;
+        activeRecognition = rec;
+        listeningInputId = inputId;
+        syncVoiceButtons();
+
+        rec.onresult = (ev) => {
+          const transcript = ev.results && ev.results[0] && ev.results[0][0] ? String(ev.results[0][0].transcript || '').trim() : '';
+          if (transcript) {
+            const existing = (target.value || '').trim();
+            target.value = existing ? `${existing} ${transcript}` : transcript;
+            target.dispatchEvent(new Event('input', { bubbles: true }));
+            target.focus();
+            showToast(`Dictated into ${fieldLabel || 'field'} — review before saving`);
+          }
+        };
+        rec.onerror = (ev) => {
+          const err = ev && ev.error ? ev.error : '';
+          if (err === 'not-allowed' || err === 'service-not-allowed') {
+            showToast('Microphone access blocked — allow mic permission or use your keyboard mic');
+          } else if (err === 'no-speech') {
+            showToast('No speech heard — tap Dictate to try again');
+          } else if (err !== 'aborted') {
+            showToast('Dictation paused — you can type or use your keyboard mic');
+          }
+        };
+        rec.onend = () => {
+          if (activeRecognition === rec) {
+            activeRecognition = null;
+            listeningInputId = null;
+            syncVoiceButtons();
+          }
+        };
+        try {
+          rec.start();
+        } catch {
+          activeRecognition = null;
+          listeningInputId = null;
+          syncVoiceButtons();
+          showToast('Could not start microphone — check browser permissions');
+        }
+      }
+
+      function speakBtnHtml(key, onClickExpr, idleLabel = 'Listen', extraCls = '') {
+        if (!hasTTS()) return '';
+        const isActive = speakingKey === key;
+        return `
+          <button type="button" data-tts-key="${esc(key)}" data-idle-label="${esc(idleLabel)}" aria-pressed="${isActive ? 'true' : 'false'}" onclick="${onClickExpr}" class="ctrl-btn btn-tt-ghost ${isActive ? 'voice-btn-speaking' : ''} ${extraCls}">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            <span data-voice-label>${isActive ? 'Stop' : esc(idleLabel)}</span>
+          </button>
+        `;
+      }
+
+      function dictateBtnHtml(inputId, fieldLabel, idleLabel = 'Dictate', extraCls = '') {
+        if (!hasSTT()) return '';
+        const isActive = listeningInputId === inputId;
+        return `
+          <button type="button" data-stt-target="${esc(inputId)}" data-idle-label="${esc(idleLabel)}" aria-pressed="${isActive ? 'true' : 'false'}" onclick="toggleVoiceDictation('${esc(inputId)}', '${esc(fieldLabel)}')" class="ctrl-btn btn-tt-secondary shrink-0 ${isActive ? 'voice-btn-listening' : ''} ${extraCls}">
+            <span data-voice-dot class="voice-dot ${isActive ? '' : 'hidden'}" aria-hidden="true"></span>
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+            <span data-voice-label>${isActive ? 'Listening… Tap to Stop' : esc(idleLabel)}</span>
+          </button>
+        `;
+      }
+
+      function privacyHintHtml() {
+        if (!hasSTT()) return '';
+        return `<p class="text-[11px] text-[var(--muted-foreground)] leading-relaxed">Optional browser dictation uses your browser/device speech service (Apple/Google). Always review dictated text before saving—keep vault passphrases, Valuation PINs &amp; deed numbers keyboard-only.</p>`;
+      }
+
+      return { hasTTS, hasSTT, toggleSpeak, toggleDictation, stopAll, stopSpeaking, stopListening, syncVoiceButtons, speakBtnHtml, dictateBtnHtml, privacyHintHtml };
+    })();
 
     function normalizeState(s) {
       if (!s.profile) s.profile = createSampleState().profile;
@@ -1628,10 +1816,14 @@
             </div>
 
             ${iv.willStatus === 'known' ? `
-              <label class="block space-y-1.5">
-                <span class="text-[var(--muted-foreground)] font-medium">Physical Location of Original Will</span>
-                <input name="willLocation" value="${esc(p.willLocation || '')}" placeholder="e.g., Fireproof safe at home in San Fernando; copy with Port of Spain lawyer" class="ctrl-input" />
-              </label>
+              <div class="space-y-1.5">
+                <label for="iv-will-location" class="block text-[var(--muted-foreground)] font-medium">Physical Location of Original Will</label>
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <input id="iv-will-location" name="willLocation" value="${esc(p.willLocation || '')}" placeholder="e.g., Fireproof safe at home in San Fernando; copy with Port of Spain lawyer" class="ctrl-input flex-1" />
+                  ${SafeVoice.dictateBtnHtml('iv-will-location', 'Will location')}
+                </div>
+                ${SafeVoice.privacyHintHtml()}
+              </div>
             ` : `
               <div class="surface-inset p-3.5 text-[var(--muted-foreground)]">
                 No problem—I'll add a calm reminder to your <strong>Prepare Ahead</strong> checklist to confirm the original Will location.
@@ -1699,10 +1891,14 @@
             <form id="iv-prop-form" onsubmit="addInterviewProperty(event)" class="surface-inset p-4 space-y-3">
               <div class="font-semibold text-sm">Add a Property</div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label class="block space-y-1">
-                  <span class="text-[var(--muted-foreground)]">Property Nickname / Area</span>
-                  <input name="name" required placeholder="e.g., Family Home — Marabella" class="ctrl-input" />
-                </label>
+                <div class="space-y-1 sm:col-span-2">
+                  <label for="iv-prop-name" class="block text-[var(--muted-foreground)]">Property Nickname / Area</label>
+                  <div class="flex flex-col sm:flex-row gap-2">
+                    <input id="iv-prop-name" name="name" required placeholder="e.g., Family Home — Marabella" class="ctrl-input flex-1" />
+                    ${SafeVoice.dictateBtnHtml('iv-prop-name', 'Property nickname')}
+                  </div>
+                  ${SafeVoice.privacyHintHtml()}
+                </div>
                 <label class="block space-y-1">
                   <span class="text-[var(--muted-foreground)]">Island</span>
                   <select name="island" class="ctrl-input">
@@ -2038,10 +2234,10 @@
               </div>
             ` : ''}
 
-            <div class="space-y-1.5">
-              <div class="flex justify-between text-xs text-[var(--muted-foreground)]">
-                <span>Guided Estate Interview · Step ${step} of 6</span>
-                <span class="font-mono tabular-nums">${pct}%</span>
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+                <span>Guided Estate Interview · Step ${step} of 6 · <span class="font-mono tabular-nums">${pct}%</span></span>
+                ${SafeVoice.speakBtnHtml('interview_step', 'speakCurrentInterviewStep()', 'Read Question Aloud (Local)')}
               </div>
               <div class="h-2 rounded-full bg-[var(--background)] overflow-hidden">
                 <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%; background:${sit ? 'var(--success)' : '#CE1126'}"></div>
@@ -2050,7 +2246,9 @@
           </section>
 
           ${historyHtml}
-          ${activeCardHtml}
+          <div id="interview-active-prompt" class="space-y-4">
+            ${activeCardHtml}
+          </div>
         </div>
       `;
     }
@@ -3352,7 +3550,10 @@ Rules:
                       <a href="${esc(b.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="inline-action text-[#CE1126] hover:underline font-medium">
                         ${esc(b.sourceLabel)} ↗
                       </a>
-                      <button type="button" onclick="copyBriefPrompt('${b.id}')" class="ctrl-btn btn-tt-ghost sm:!min-h-[36px] !px-3 !text-xs">Copy Prompt for NotebookLM</button>
+                      <div class="flex flex-wrap items-center gap-2">
+                        ${SafeVoice.speakBtnHtml('brief_' + b.id, `speakLawBrief('${b.id}')`, 'Listen', 'sm:!min-h-[36px] !px-3 !text-xs')}
+                        <button type="button" onclick="copyBriefPrompt('${b.id}')" class="ctrl-btn btn-tt-ghost sm:!min-h-[36px] !px-3 !text-xs">Copy Prompt for NotebookLM</button>
+                      </div>
                     </div>
                   </article>
                 `).join('')}
@@ -3423,12 +3624,16 @@ Rules:
             </div>
 
             <div class="space-y-2 pt-2 border-t border-[var(--card-border)]">
-              <label class="block space-y-1.5 text-xs">
+              <label for="custom-nlm-question" class="block space-y-1.5 text-xs">
                 <span class="font-medium text-[var(--muted-foreground)]">Or Ask Your Own Custom Question (Auto-Wraps with Anonymized Context &amp; Citation Rules):</span>
                 <textarea id="custom-nlm-question" rows="2" placeholder="e.g., If father deeds a house to two children jointly and only one is a first-time homeowner, how is T&T Stamp Duty calculated?" class="ctrl-input"></textarea>
               </label>
-              <div class="flex justify-end">
-                <button type="button" onclick="copyCustomConsultantPrompt()" class="ctrl-btn btn-tt-primary w-full sm:w-auto">Copy Custom Question + Safe Context</button>
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="flex-1">${SafeVoice.privacyHintHtml()}</div>
+                <div class="flex flex-col sm:flex-row gap-2 shrink-0">
+                  ${SafeVoice.dictateBtnHtml('custom-nlm-question', 'NotebookLM question', 'Dictate Question')}
+                  <button type="button" onclick="copyCustomConsultantPrompt()" class="ctrl-btn btn-tt-primary w-full sm:w-auto">Copy Custom Question + Safe Context</button>
+                </div>
               </div>
             </div>
           </section>
@@ -3537,7 +3742,11 @@ Rules:
       `;
     }
 
+    let lastVoiceScope = '';
     function renderAll() {
+      const nextScope = `${activeTab}:${activeTab === 'interview' ? ((state.interview && state.interview.currentStep) + ':' + Boolean(state.interview && state.interview.sitDownMode)) : activeTab === 'consultant' ? consultantSubTab : ''}`;
+      if (lastVoiceScope && lastVoiceScope !== nextScope) SafeVoice.stopAll();
+      lastVoiceScope = nextScope;
       renderHeader();
       const root = document.getElementById('tab-content');
       if (activeTab === 'readiness') root.innerHTML = renderReadinessTab();
@@ -3562,8 +3771,25 @@ Rules:
       document.getElementById('modal-root').classList.remove('hidden');
     }
     function closeModal() {
+      SafeVoice.stopListening();
       document.getElementById('modal-root').classList.add('hidden');
     }
+
+    window.toggleVoiceDictation = (inputId, fieldLabel) => SafeVoice.toggleDictation(inputId, fieldLabel);
+    window.speakCurrentInterviewStep = () => {
+      const container = document.getElementById('interview-active-prompt');
+      if (!container) return;
+      const heading = container.querySelector('h2');
+      const desc = container.querySelector('p');
+      const spoken = [heading ? heading.innerText : '', desc ? desc.innerText : ''].filter(Boolean).join('. ');
+      SafeVoice.toggleSpeak('interview_step', spoken);
+    };
+    window.speakLawBrief = (briefId) => {
+      const b = LAW_TAX_BRIEFS.find(x => x.id === briefId);
+      if (!b) return;
+      const spoken = `${b.title}. ${b.summary} Questions to vet with local experts: ${b.questions.join(' ')}`;
+      SafeVoice.toggleSpeak('brief_' + b.id, spoken);
+    };
 
     window.switchTab = (tab) => { activeTab = tab; renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
     window.setHomeViewMode = (mode) => { homeViewMode = mode; activeTab = 'readiness'; renderAll(); };
@@ -4492,7 +4718,14 @@ Rules:
             </select></label>
             <label class="block space-y-1">Amount<input type="number" step="0.01" name="amount" required class="ctrl-input" /></label>
           </div>
-          <label class="block space-y-1">Description<input name="description" required placeholder="e.g., Chartered valuation fee for Marabella residence" class="ctrl-input" /></label>
+          <div class="space-y-1.5">
+            <label for="ledger-desc-input" class="block">Description</label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="ledger-desc-input" name="description" required placeholder="e.g., Chartered valuation fee for Marabella residence" class="ctrl-input flex-1" />
+              ${SafeVoice.dictateBtnHtml('ledger-desc-input', 'Ledger description')}
+            </div>
+            ${SafeVoice.privacyHintHtml()}
+          </div>
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" onclick="closeModal()" class="ctrl-btn btn-tt-ghost">Cancel</button>
             <button type="submit" class="ctrl-btn btn-tt-primary">Log Entry</button>
