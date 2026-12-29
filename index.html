@@ -352,6 +352,30 @@
       0%, 100% { opacity: 1; transform: scale(1); }
       50% { opacity: 0.35; transform: scale(0.78); }
     }
+    .term-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 44px;
+      padding: 0 10px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px dashed var(--border);
+      background: var(--background);
+      color: var(--foreground);
+      cursor: pointer;
+      transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+    }
+    @media (min-width: 640px) {
+      .term-chip { min-height: 28px; font-size: 11.5px; padding: 0 9px; }
+    }
+    .term-chip:hover, .term-chip:focus-visible {
+      border-style: solid;
+      border-color: #CE1126;
+      color: #CE1126;
+      outline: none;
+    }
     .modal-backdrop {
       background: color-mix(in srgb, var(--background) 78%, transparent);
       backdrop-filter: blur(4px);
@@ -463,7 +487,7 @@
     <!-- FOOTER DISCLAIMER -->
     <footer class="text-xs text-[var(--muted-foreground)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-3 border-t border-[var(--border)]">
       <span>Workflow &amp; readiness organizer only — not legal or tax advice. Confirm filings with a T&amp;T Attorney-at-Law and a Canadian cross-border CPA.</span>
-      <span class="font-mono tabular-nums shrink-0">Pilot v1.5 · T&amp;T Edition · Local Device Storage</span>
+      <span class="font-mono tabular-nums shrink-0">Pilot v1.6 · T&amp;T Edition · Local Device Storage</span>
     </footer>
   </div>
 
@@ -885,7 +909,8 @@
     let heirCitizenFilter = 'all';
     let vaultCategoryFilter = 'all';
     let roleCategoryFilter = 'all';
-    let consultantSubTab = 'comparator'; // 'comparator' | 'library' | 'notebooklm'
+    let consultantSubTab = 'guide'; // 'guide' | 'comparator' | 'library' | 'notebooklm'
+    let guideSearch = '';
     let consultantSearch = '';
     let consultantTopic = 'all';
     let giftCalc = {
@@ -1535,6 +1560,22 @@
             <div class="pt-2 border-t border-[var(--card-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
               <span class="text-[var(--muted-foreground)]">Want to see every cross-border flag, readiness bar, and key role at once?</span>
               <button onclick="setHomeViewMode('full')" type="button" class="ctrl-btn btn-tt-ghost">View Full Dashboard (${alerts.length} alerts) →</button>
+            </div>
+          </section>
+
+          <!-- NEW TO THIS? PLAIN-ENGLISH GUIDE, COSTS & FORMAL SCRIPTS -->
+          <section class="surface-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="space-y-1 max-w-2xl">
+              <span class="text-xs font-semibold uppercase tracking-wider text-[#CE1126]">First-Time Executor &amp; Family Guide</span>
+              <h3 class="text-base font-semibold">Plain-English Laws, Expected Costs &amp; Formal Scripts for Officials</h3>
+              <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+                Everything explained in everyday language—what new expenses to budget for, what completed paperwork looks like, and exact formal terminology to copy or read aloud when speaking with Trinidad agencies, lawyers, or a Canadian CPA.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2 shrink-0">
+              <button type="button" onclick="openPlainGuide('guide-costs')" class="ctrl-btn btn-tt-secondary">Expected Costs</button>
+              <button type="button" onclick="openPlainGuide('guide-scripts')" class="ctrl-btn btn-tt-secondary">Agency &amp; Lawyer Scripts</button>
+              <button type="button" onclick="openPlainGuide('guide-dictionary')" class="ctrl-btn btn-tt-ghost">Plain-English Dictionary</button>
             </div>
           </section>
         `;
@@ -2444,6 +2485,17 @@
             </div>
           </div>
 
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[var(--muted-foreground)]">Plain-English help:</span>
+              ${termChipHtml('executor')}
+              ${termChipHtml('grant_of_probate')}
+              ${termChipHtml('form_22')}
+              ${termChipHtml('apostille')}
+            </div>
+            <button type="button" onclick="openPlainGuide('guide-scripts')" class="inline-action text-[#CE1126] hover:underline font-medium cursor-pointer">Need formal wording for calls/emails? Open Agency Scripts →</button>
+          </div>
+
           <div class="tab-strip" role="group" aria-label="Filter playbook by phase">
             ${phases.map(ph => `
               <button onclick="setPlaybookFilter('${ph.id}')" class="filter-pill" aria-pressed="${activePlaybookFilter === ph.id}">${ph.label}</button>
@@ -2527,6 +2579,14 @@
               <p class="text-xs text-[var(--muted-foreground)]">Track title system (Old Law Deed vs. RPO), Valuation PINs, WASA/property tax, tenants, and CRA Date-of-Death ACB valuations.</p>
             </div>
             <button onclick="openPropertyModal()" class="ctrl-btn btn-tt-primary shrink-0">+ Add Property</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="text-[var(--muted-foreground)]">Plain-English help:</span>
+            ${termChipHtml('form_22')}
+            ${termChipHtml('old_law_deed')}
+            ${termChipHtml('valuation_pin')}
+            ${termChipHtml('cra_acb')}
           </div>
 
           ${state.properties.length === 0 ? `
@@ -2692,6 +2752,13 @@
             <button onclick="openBequestModal()" class="ctrl-btn btn-tt-primary shrink-0">+ Map Bequest</button>
           </div>
 
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="text-[var(--muted-foreground)]">Plain-English help:</span>
+            ${termChipHtml('fia')}
+            ${termChipHtml('cra_t1135')}
+            ${termChipHtml('deed_of_assent')}
+          </div>
+
           ${state.bequests.length === 0 ? `
             <div class="p-5 text-center text-xs text-[var(--muted-foreground)] border border-dashed border-[var(--border)] rounded-lg">No bequest mappings yet. Click + Map Bequest to link heirs to properties or residue.</div>
           ` : `
@@ -2829,6 +2896,14 @@
             </div>
           </div>
 
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="text-[var(--muted-foreground)]">What completed documents look like:</span>
+            ${termChipHtml('grant_of_probate')}
+            ${termChipHtml('apostille')}
+            ${termChipHtml('wasa_clearance')}
+            ${termChipHtml('old_law_deed')}
+          </div>
+
           <div class="tab-strip" role="group" aria-label="Filter documents by folder">
             ${cats.map(c => `
               <button onclick="setVaultFilter('${c.id}')" class="filter-pill" aria-pressed="${vaultCategoryFilter === c.id}">${c.label}</button>
@@ -2925,7 +3000,16 @@
               <h2 class="text-base font-semibold">TTD / CAD Estate Accounting Ledger</h2>
               <p class="text-xs text-[var(--muted-foreground)]">Separates estate capital, post-death income, and out-of-pocket executor expenses for reimbursement.</p>
             </div>
-            <button onclick="openLedgerModal()" class="ctrl-btn btn-tt-primary shrink-0">+ Log Entry</button>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button type="button" onclick="openPlainGuide('guide-costs')" class="ctrl-btn btn-tt-secondary">Expected Costs Guide</button>
+              <button onclick="openLedgerModal()" class="ctrl-btn btn-tt-primary">+ Log Entry</button>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="text-[var(--muted-foreground)]">Plain-English help:</span>
+            ${termChipHtml('executor')}
+            ${termChipHtml('cra_t3')}
+            ${termChipHtml('stamp_duty')}
           </div>
 
           ${state.ledger.length === 0 ? `
@@ -3294,9 +3378,346 @@ Rules:
       ].join('\n');
     }
 
+    // =========================================================================
+    // 5C. PLAIN-ENGLISH GUIDE, EXPECTED COSTS & FORMAL AGENCY SCRIPTS (v1.6)
+    // =========================================================================
+    const PLAIN_TERM_GUIDE = [
+      {
+        id: 'executor',
+        shortLabel: 'Executor',
+        category: 'Core Role',
+        everydayLabel: 'The Person in Charge of Carrying Out the Will',
+        formalName: 'Executor / Executrix (Personal Representative)',
+        plainEnglish: 'The person named in the Will who gathers the assets, pays valid bills and taxes, and passes what remains to the heirs exactly as written in the Will. Being named executor does NOT mean you pay the father\'s debts out of your own pocket.',
+        ramifications: 'Until a court approves your role (Probate), banks and land registries will not let you transfer properties or close accounts. As a Canadian-resident executor, managing a Trinidad estate for a long time can also raise Canadian tax questions.',
+        costs: 'No fee to accept the role. Reasonable out-of-pocket expenses (flights, lawyers, valuations, couriers) are normally reimbursable from the estate—keep every receipt in the Ledger tab.',
+        completedDoc: 'Grant of Probate bearing the Executor\'s full legal name matching their passport/ID.',
+        sayToOfficials: 'I am the named Executrix under the Last Will and Testament of the deceased and am applying for a Grant of Probate in Trinidad and Tobago.'
+      },
+      {
+        id: 'testator',
+        shortLabel: 'Testator',
+        category: 'Core Role',
+        everydayLabel: 'The Person Who Wrote the Will (Father)',
+        formalName: 'Testator (Will Maker / Deceased Owner)',
+        plainEnglish: 'Simply the legal word for the person who owns the property and signed the Will. While he is alive, he keeps 100% control over his homes, land, and bank accounts and can update his Will anytime.',
+        ramifications: 'If his full legal name on his birth certificate, national ID, property deeds, and Will do not match (even a middle initial or spelling difference), the Trinidad Probate Registry can delay approval until a formal affidavit explains the mismatch.',
+        costs: 'No cost to double-check name spellings and gather deeds while living; fixing title mismatches after passing costs extra legal fees and months of delay.',
+        completedDoc: 'Original wet-ink signed Last Will and Testament (stored safely) + copies of his ID/BIR number.',
+        sayToOfficials: 'We are reviewing the estate records for the Testator, who is domiciled and resident in Trinidad and Tobago.'
+      },
+      {
+        id: 'grant_of_probate',
+        shortLabel: 'Grant of Probate',
+        category: 'T&T Court Process',
+        everydayLabel: 'Official Court Permission to Handle the Estate',
+        formalName: 'Grant of Probate — Supreme Court of Judicature of Trinidad & Tobago (Wills and Probate Act, Chap. 9:03)',
+        plainEnglish: 'Think of this as the court\'s official stamp confirming the Will is genuine and authorizing the executor to deal with Trinidad banks and transfer real estate into heirs\' names. In Trinidad & Tobago, any estate over TT$4,800 must go through a local Attorney-at-Law.',
+        ramifications: 'Without a Grant of Probate, Trinidad banks freeze sole accounts and you cannot legally transfer or sell real estate owned solely by the deceased. Expect roughly 6 to 18+ months from filing to approval.',
+        costs: 'T&T Attorney-at-Law fees, Supreme Court filing & Gazette/advertisement fees, and Chartered Valuation fees—all paid from estate funds (or reimbursed). T&T charges TT$0 Estate Duty / inheritance tax.',
+        completedDoc: 'Court-sealed Grant of Probate certificate with a certified copy of the Will attached.',
+        sayToOfficials: 'We need to retain a Trinidad and Tobago Attorney-at-Law to prepare and file an Application for a Grant of Probate at the Supreme Court Probate Registry under the Wills and Probate Act, Chap. 9:03.'
+      },
+      {
+        id: 'form_22',
+        shortLabel: 'Form 22 Inventory',
+        category: 'T&T Court Process',
+        everydayLabel: 'Official List of Everything Owned Inside Trinidad & Tobago',
+        formalName: 'Probate Registry Form 22 — Inventory of Local Estate Assets',
+        plainEnglish: 'A sworn list filed with the Trinidad court showing every house, parcel of land, bank account, and investment located inside Trinidad & Tobago—along with its estimated market value. Accounts outside T&T (Canada/US/UK) are NOT listed here.',
+        ramifications: 'Leaving out a Trinidad property or guessing values inaccurately triggers court requisitions (delays) and means you would have to go back to court later to amend the grant before selling or transferring that asset.',
+        costs: 'Requires Chartered Valuator fees for real estate (and bank confirmation letters). No percentage probate tax is charged on the value in T&T.',
+        completedDoc: 'Sworn Form 22 Inventory attached to the Probate application, backed by formal valuation reports.',
+        sayToOfficials: 'Could you confirm what supporting Chartered Valuations and bank balance confirmations are required to complete the Form 22 Inventory of Trinidad and Tobago assets?'
+      },
+      {
+        id: 'old_law_deed',
+        shortLabel: 'Old Law vs. RPO Title',
+        category: 'T&T Property',
+        everydayLabel: 'Which of Trinidad\'s Two Property Ownership Systems Applies',
+        formalName: 'Common Law Registered Deed ("Old Law") vs. Real Property Act Certificate of Title (RPO, Chap. 56:02)',
+        plainEnglish: 'Trinidad & Tobago uses two different land paperwork systems. "Old Law" properties are proven by a chain of registered paper deeds; "RPO" properties have a single master Certificate of Title registered with the government (like a car title). Your lawyer needs to know which type each parcel has.',
+        ramifications: 'Missing an original RPO Duplicate Certificate of Title or having an unbroken gap in Old Law deeds can halt a transfer or sale for months while a lawyer runs title searches or applies for a replacement.',
+        costs: 'Title search fees at the Registrar General\'s Department (paid through a T&T Attorney or search clerk); replacement of a lost RPO title adds extra legal & Gazette costs.',
+        completedDoc: 'Either the registered Common Law Deed (with Deed Number & year) or the original RPO Duplicate Certificate of Title (Volume & Folio numbers).',
+        sayToOfficials: 'Please conduct a title search at the Registrar General\'s Department to confirm whether each parcel is held under Common Law (Old Law) unregistered title or under the Real Property Act (RPO), and verify the chain of title.'
+      },
+      {
+        id: 'deed_of_assent',
+        shortLabel: 'Deed of Assent',
+        category: 'T&T Property',
+        everydayLabel: 'The Paperwork That Moves Each Property Into the Heirs\' Names',
+        formalName: 'Deed of Assent (Old Law) / Memorandum of Assent & Transmission (RPO)',
+        plainEnglish: 'Getting Probate does NOT automatically change the name on a house deed. After the court grants Probate, the executor signs a separate transfer document—called a Deed of Assent—for each property so the heirs become the official legal owners.',
+        ramifications: 'If heirs never complete the Deed of Assent, the property stays stuck in the deceased father\'s name—making it impossible to sell, mortgage, or pass cleanly to the next generation later.',
+        costs: 'TT$0 T&T Stamp Duty / inheritance tax on an Assent under a Will! You still pay T&T Attorney drafting fees, registration fees, and must bring Property Tax & WASA current first.',
+        completedDoc: 'Registered Deed of Assent (stamped with a Deed Number) or updated RPO Certificate of Title showing the heir(s) as registered proprietor(s).',
+        sayToOfficials: 'Following issuance of the Grant of Probate, please advise on the steps, clearances, and legal fees to prepare and register the Deed of Assent (or RPO Transmission/Assent) for each parcel.'
+      },
+      {
+        id: 'deed_of_gift',
+        shortLabel: 'Deed of Gift',
+        category: 'T&T Property',
+        everydayLabel: 'Signing a Property Over to Heirs While Still Alive',
+        formalName: 'Inter Vivos Deed of Gift (Voluntary Conveyance — Stamp Duty Act, Chap. 76:01)',
+        plainEnglish: 'Instead of waiting to pass a house through a Will, the father signs a deed transferring ownership to an heir right now for $0 purchase price. It avoids Probate later, but Trinidad\'s tax office (BIR) still treats it like a taxable transfer based on market value.',
+        ramifications: 'The father gives up legal ownership immediately (unless a Life Interest is drafted). Even though no money changes hands, BIR assesses Stamp Duty on market value above exemption limits—which can cost tens of thousands of TT dollars compared to TT$0 Estate Duty under a Will.',
+        costs: 'BIR Stamp Duty (use the Deed of Gift vs. Will calculator), certified market valuation fee, T&T Attorney conveyancing & registration fees, plus WASA/Property Tax clearances.',
+        completedDoc: 'BIR-stamped and registered Deed of Gift (or RPO Memorandum of Transfer) recorded at the Registrar General\'s Department.',
+        sayToOfficials: 'We are evaluating an inter vivos Deed of Gift versus testamentary transfer by Will. Please advise on the current Stamp Duty assessment under the Stamp Duty Act, Chap. 76:01, and required Board of Inland Revenue (BIR) valuation.'
+      },
+      {
+        id: 'life_interest',
+        shortLabel: 'Life Interest',
+        category: 'T&T Property',
+        everydayLabel: 'Gifting a Home Now While Keeping the Right to Live There for Life',
+        formalName: 'Reservation of a Life Interest (Life Estate / Remainderman)',
+        plainEnglish: 'A clause a lawyer can write into a Deed of Gift saying: "The property is transferred to the heir now, but the father keeps the legal right to live in it (or collect its rent) for the rest of his life."',
+        ramifications: 'It does NOT avoid BIR Stamp Duty, and it restricts the father from selling or mortgaging the home later without the heir\'s written signature. It can also trigger immediate Canadian CRA reporting if the heir lives in Canada.',
+        costs: 'Same BIR Stamp Duty and attorney conveyancing fees as a standard Deed of Gift (confirm with BIR/attorney how life interest affects valuation).',
+        completedDoc: 'Registered Deed of Gift explicitly containing a Life Interest reservation clause.',
+        sayToOfficials: 'If the owner transfers property via Deed of Gift with a reserved Life Interest, how does the Board of Inland Revenue assess Stamp Duty and what restrictions apply if the property is later sold?'
+      },
+      {
+        id: 'stamp_duty',
+        shortLabel: 'Stamp Duty (BIR)',
+        category: 'T&T Tax',
+        everydayLabel: 'Trinidad\'s Government Transfer Tax on Deeds',
+        formalName: 'Stamp Duty — Board of Inland Revenue (BIR / IRD), Stamp Duty Act (Chap. 76:01)',
+        plainEnglish: 'A one-time government tax paid when property changes hands by sale or Deed of Gift. Residential homes have a tax-free starter band (TT$850,000, or higher if every recipient is a first-time homeowner), then 3%, 5%, and 7.5% above that. Inheriting by Will has TT$0 Stamp Duty.',
+        ramifications: 'If you misjudge first-time homeowner rules (for example, if 1 of 2 joint heirs already owns a home, the first-time boost is lost) or change the home from residential use within 2 years, BIR claws back the tax relief plus fines.',
+        costs: 'Varies widely by property value & class—test exact numbers in the Deed of Gift vs. Will calculator and verify current Finance Act caps with BIR.',
+        completedDoc: 'Official BIR Stamp Duty Assessment & embossed/stamped receipt affixed to the deed.',
+        sayToOfficials: 'Please confirm the current applicable Stamp Duty thresholds and first-time homeowner relief rules under the Stamp Duty Act and latest Finance Act for a Deed of Gift versus a Deed of Assent.'
+      },
+      {
+        id: 'valuation_pin',
+        shortLabel: 'Valuation PIN',
+        category: 'T&T Property',
+        everydayLabel: 'Trinidad\'s Official Government ID Number for Each Property',
+        formalName: 'Property Identification Number (PIN) — Valuation Division, Ministry of Finance',
+        plainEnglish: 'A unique tracking number Trinidad\'s Valuation Division assigns to each house or parcel of land for Property Tax records (like a property tax roll number in Canada).',
+        ramifications: 'Missing PINs or unfiled Valuation Returns slow down property tax clearances, which in turn delay registering Deeds of Gift, Deeds of Assent, or sales.',
+        costs: 'Free to look up or request from the Valuation Division while collecting records; unpaid Property Tax assessments themselves are estate expenses.',
+        completedDoc: 'Valuation Division Notice of Assessment or PIN confirmation letter showing the exact PIN and Annual Rental Value.',
+        sayToOfficials: 'I am confirming the registered Property Identification Number (PIN) and current Valuation Roll status for this parcel with the Valuation Division.'
+      },
+      {
+        id: 'wasa_clearance',
+        shortLabel: 'WASA & Tax Clearances',
+        category: 'T&T Property',
+        everydayLabel: 'Official Proof That Water Bills & Property Taxes Are Paid Up',
+        formalName: 'WASA Clearance Certificate & BIR Property Tax / Land & Building Tax Receipts',
+        plainEnglish: 'Before Trinidad lets a property change owners (by Gift, Assent, or Sale), the government checks that water rates (WASA) and Property Taxes are paid up to date.',
+        ramifications: 'Even a small unpaid water balance or outdated account name can block closing or deed registration for weeks while waiting for a fresh clearance certificate.',
+        costs: 'Modest government application fee for WASA Clearance plus settling any past-due water/tax balances (reimbursable estate expense).',
+        completedDoc: 'Stamped WASA Clearance Certificate (note: these expire after a set period, so request close to closing) + official BIR Property Tax receipts.',
+        sayToOfficials: 'We are applying for a WASA Clearance Certificate and verifying current Property Tax / Land & Building Tax payment receipts required for registering a property transfer.'
+      },
+      {
+        id: 'fia',
+        shortLabel: 'Foreign Investment Act (FIA)',
+        category: 'T&T Property',
+        everydayLabel: 'Trinidad & Tobago\'s Rules on Non-Citizens Owning Land',
+        formalName: 'Foreign Investment Act (Chap. 70:07) — Land-Holding Licence',
+        plainEnglish: 'Trinidad & Tobago citizens (including dual Canadian/Trinidadian citizens like your wife) can own land freely. However, heirs who are NOT T&T citizens generally need a government licence before owning more than 1 acre in Trinidad or ANY land in Tobago.',
+        ramifications: 'Applies whether land is left by Will OR gifted while alive. Forgetting this can leave a foreign-national heir legally blocked from taking title—sometimes selling the parcel through the estate and sending cash is far simpler.',
+        costs: 'Government licence application fees + T&T Attorney legal fees (and months of Ministry of Finance / THA processing time).',
+        completedDoc: 'Ministry of Finance Foreign Investment Act Licence (or written legal confirmation of T&T citizenship exemption).',
+        sayToOfficials: 'Please advise whether a Foreign Investment Act (Chap. 70:07) Land-Holding Licence is required for a non-citizen beneficiary inheriting or receiving this parcel in Trinidad/Tobago, or whether an estate sale and cash distribution is preferable.'
+      },
+      {
+        id: 'cra_acb',
+        shortLabel: 'Canadian ACB (Tax Cost)',
+        category: 'Canada / CRA',
+        everydayLabel: 'The Starting Value Canada Uses If an Heir Ever Sells Later',
+        formalName: 'Adjusted Cost Base (ACB) — Canada Revenue Agency (CRA) Fair Market Value in CAD',
+        plainEnglish: 'Canada has NO inheritance tax—heirs pay $0 Canadian tax just for inheriting Trinidad property. However, if a Canadian-resident heir sells that property years later, Canada taxes the profit made AFTER the Date of Death (or Date of Gift). Proving the starting value (ACB) in Canadian dollars protects them from overpaying tax.',
+        ramifications: 'Without a formal T&T Chartered Valuation dated right around the Date of Death (or Gift), CRA could dispute your estimate years later and tax a much bigger capital gain.',
+        costs: 'The same T&T Chartered Valuation needed for Trinidad Probate Form 22 also establishes Canadian ACB—just keep the written report and Bank of Canada CAD exchange rate for that date!',
+        completedDoc: 'Signed T&T Chartered Valuation Report stating Fair Market Value on the exact Date of Death (or Gift), saved alongside the official TTD→CAD exchange rate.',
+        sayToOfficials: 'We need a formal written market valuation report from a Chartered Valuator establishing Fair Market Value as of the Date of Death (or Gift) for both T&T Probate Form 22 and Canada Revenue Agency Adjusted Cost Base (ACB) documentation.'
+      },
+      {
+        id: 'cra_t1135',
+        shortLabel: 'CRA Form T1135',
+        category: 'Canada / CRA',
+        everydayLabel: 'Canada\'s Annual Report for Foreign Investment Property Over CA$100k',
+        formalName: 'CRA Form T1135 — Foreign Income Verification Statement',
+        plainEnglish: 'If a Canadian resident owns foreign investments—such as Trinidad rental properties, vacant investment land, or foreign bank accounts—whose combined starting cost exceeds CA$100,000, they must file an information form (T1135) with their yearly Canadian tax return. Strictly personal-use vacation homes usually don\'t count.',
+        ramifications: 'Filing T1135 is informational (no extra tax by itself), but forgetting to file carries automatic CRA penalties starting at CA$25/day up to CA$2,500 per year!',
+        costs: 'Included in the heir\'s annual Canadian CPA/tax filing fee once they own qualifying foreign property over CA$100,000.',
+        completedDoc: 'Filed Form T1135 attached to the Canadian heir\'s annual T1 personal income tax return.',
+        sayToOfficials: 'For Canadian-resident beneficiaries receiving Trinidad real estate (rental, vacant land, or personal-use), please confirm when CRA Form T1135 reporting is triggered and how the CA$100,000 cost threshold is calculated in CAD.'
+      },
+      {
+        id: 'cra_t3',
+        shortLabel: 'CRA T3 Trust Risk',
+        category: 'Canada / CRA',
+        everydayLabel: 'Could Canada Tax the Trinidad Estate Because the Executor Lives in Canada?',
+        formalName: 'Estate / Trust Tax Residency — CRA Income Tax Folio S6-F1-C1 & T3 Trust Return (T4013)',
+        plainEnglish: 'Canada looks at WHERE the person running an estate lives—not just where the father lived. If a sole Canadian-resident executor actively manages Trinidad rental houses or investments for months/years before wrapping up the estate, CRA may treat the estate as a Canadian tax-resident trust.',
+        ramifications: 'Could require filing a Canadian T3 Trust Income Tax Return and reporting post-death Trinidad rental income to CRA (claiming foreign tax credits for T&T taxes paid). Getting 1 hour of CPA advice early avoids painful surprises.',
+        costs: 'One-time Canadian Cross-Border CPA consultation (estate-reimbursable) to structure administration cleanly—or T3 filing fees if post-death income triggers a return.',
+        completedDoc: 'Written CPA memo confirming whether a Canadian T3 Trust Return is required (and T3 Notice of Assessment / Clearance Certificate if filed).',
+        sayToOfficials: 'Under CRA Income Tax Folio S6-F1-C1, please review whether a Trinidad and Tobago estate administered by a Canadian-resident executor risks Canadian trust residency and whether a T3 Trust Return is required for post-death income.'
+      },
+      {
+        id: 'apostille',
+        shortLabel: 'Hague Apostille',
+        category: 'Cross-Border Paperwork',
+        everydayLabel: 'Official Government Stamp So Canadian Signatures Count in Trinidad',
+        formalName: 'Notarization & Hague Convention Apostille Certificate (Global Affairs Canada / Provincial Authority)',
+        plainEnglish: 'When an executor signs legal probate papers in Canada to be used in Trinidad courts, Trinidad needs official proof that the Canadian notary\'s signature is real. Canada joined the Hague Apostille Convention (2024), which makes this a single government stamp instead of embassy legalization.',
+        ramifications: 'Mailing un-apostilled Canadian affidavits directly to Trinidad means the Supreme Court Probate Registry will reject them and you\'ll have to re-sign, re-stamp, and re-courier them.',
+        costs: 'Canadian Notary Public fee + provincial/Global Affairs Apostille fee (varies by province, typically modest) + tracked international courier (DHL/FedEx) to Trinidad—all reimbursable estate expenses.',
+        completedDoc: 'Original notarized affidavit with the official Canadian Apostille certificate stapled/attached by the provincial authority or Global Affairs Canada.',
+        sayToOfficials: 'I need this Trinidad and Tobago probate affidavit notarized in Canada and authenticated with a Hague Apostille Certificate for submission to the Supreme Court of Trinidad and Tobago.'
+      }
+    ];
+
+    const ESTATE_COST_GUIDE = [
+      {
+        id: 'cost_attorney',
+        title: 'Trinidad & Tobago Probate Attorney-at-Law',
+        payer: 'Estate Pays (Reimbursable)',
+        payerTone: 'soft-badge-success',
+        plainWhy: 'Required by T&T law for any local estate over TT$4,800. They prepare court affidavits, file Form 22, respond to Registry questions, and later draft Deeds of Assent.',
+        ramification: 'Always request a written fee quote upfront separating (a) Grant of Probate fees and (b) post-probate Deed of Assent fees per property.',
+        formalTerm: 'Attorney-at-Law (Supreme Court Probate & Conveyancing)'
+      },
+      {
+        id: 'cost_valuation',
+        title: 'Certified Property Valuations (T&T)',
+        payer: 'Estate Pays (Reimbursable)',
+        payerTone: 'soft-badge-success',
+        plainWhy: 'An independent valuator inspects each house or parcel and writes its official market value. One good report serves TWO jobs: Trinidad Form 22 Probate AND Canadian heirs\' CRA tax starting value (ACB).',
+        ramification: 'Skipping a formal valuation at Date of Death can stall T&T Probate and leave Canadian heirs overpaying Canadian capital gains tax if they sell later.',
+        formalTerm: 'Chartered Valuator / Formal Market Valuation Report'
+      },
+      {
+        id: 'cost_court',
+        title: 'Supreme Court Filing, Searches & Gazette Fees',
+        payer: 'Estate Pays (Reimbursable)',
+        payerTone: 'soft-badge-success',
+        plainWhy: 'Official government court filing charges, Registrar General title searches, certified death certificates, and required public notices.',
+        ramification: 'T&T charges TT$0 Estate Duty / inheritance tax—these are fixed administrative fees, NOT a percentage tax on the estate\'s value.',
+        formalTerm: 'Supreme Court Probate Registry & Registrar General\'s Fees'
+      },
+      {
+        id: 'cost_stamp_duty',
+        title: 'BIR Stamp Duty (ONLY on Lifetime Deed of Gift)',
+        payer: 'Owner / Recipient (If Gifting Now)',
+        payerTone: 'soft-badge-warning',
+        plainWhy: 'Leaving property by Will has TT$0 Stamp Duty / Estate Duty. Signing a property over while living (Deed of Gift) triggers BIR Stamp Duty above exemption limits.',
+        ramification: 'On a TT$2.4M home, gifting now could cost ~TT$85,750 in Stamp Duty versus TT$0 Estate Duty under a Will—check the Deed of Gift vs. Will tab first!',
+        formalTerm: 'Board of Inland Revenue (BIR) Stamp Duty Assessment'
+      },
+      {
+        id: 'cost_upkeep',
+        title: 'Property Tax, WASA, Insurance & Maintenance While Open',
+        payer: 'Estate Pays (Reimbursable)',
+        payerTone: 'soft-badge-success',
+        plainWhy: 'Water rates (WASA), Property Tax, home insurance, and basic yard/caretaker upkeep must keep being paid during the 6–18+ months of probate until deeds transfer.',
+        ramification: 'Letting insurance lapse risks catastrophic loss; unpaid WASA/Property Tax blocks the final Deed of Assent or sale. Log every payment in the Ledger tab!',
+        formalTerm: 'WASA Clearance Certificate & BIR Property Tax Receipts'
+      },
+      {
+        id: 'cost_apostille',
+        title: 'Canadian Notary, Hague Apostille & DHL/FedEx Courier',
+        payer: 'Estate Pays (Reimbursable)',
+        payerTone: 'soft-badge-success',
+        plainWhy: 'Authenticating executor paperwork signed in Canada so Trinidad courts accept it, plus tracked couriering of wet-ink originals.',
+        ramification: 'Never mail an original Will or un-tracked court originals via regular post—always scan into the Vault first and use tracked courier.',
+        formalTerm: 'Provincial / Global Affairs Canada Apostille & Tracked Courier'
+      },
+      {
+        id: 'cost_cpa',
+        title: 'Canadian Cross-Border CPA Consultation',
+        payer: 'Estate / Executor Advisory',
+        payerTone: 'soft-badge-neutral',
+        plainWhy: 'A short upfront review with a Canadian accountant who knows foreign estates—so your wife avoids accidental CRA T3 trust penalties and Canadian heirs know their Form T1135 rules.',
+        ramification: 'Forgetting CRA Form T1135 on foreign rental/investment property over CA$100k triggers automatic penalties up to CA$2,500/year.',
+        formalTerm: 'Cross-Border CPA (CRA Folio S6-F1-C1 & Form T1135 Review)'
+      },
+      {
+        id: 'cost_travel',
+        title: 'Emergency Travel & Local Accommodation in Trinidad',
+        payer: 'Track for Estate Reimbursement',
+        payerTone: 'soft-badge-neutral',
+        plainWhy: 'Flights, hotel/stays, and local transport needed by the executor to secure the original Will, meet the local attorney, inspect properties, and handle local institutions.',
+        ramification: 'Keep boarding passes, invoices, and TTD/CAD receipts separated in the Ledger tab so heirs have full transparency.',
+        formalTerm: 'Reimbursable Executor Administration Expenses'
+      }
+    ];
+
+    const AGENCY_CONVERSATION_SCRIPTS = [
+      {
+        id: 'scr_attorney',
+        title: '1. First Consultation with a Trinidad & Tobago Attorney',
+        officialAgency: 'Trinidad & Tobago Attorney-at-Law (Probate & Conveyancing)',
+        plainGoal: 'Verify the Will is properly signed, check for missing deeds/FIA issues, compare Deed of Gift vs. Will, and get a clear written fee quote.',
+        docsToHaveReady: 'Copy of signed Will, list of properties (Trinidad vs. Tobago, approx. acreage, Deed/Folio #s if known), heir citizenship summary.',
+        formalScript: 'Good day. I am assisting the named Executrix—a dual Canadian and Trinidad and Tobago citizen residing in Canada—to prepare for a multi-property estate in Trinidad and Tobago. Could we schedule a consultation to review: (1) validity and execution of the Will, (2) whether each parcel is Old Law or RPO and any title gaps, (3) Foreign Investment Act implications for non-citizen beneficiaries, (4) Deed of Gift versus testamentary transfer by Will, and (5) a written fee schedule covering both the Grant of Probate application and subsequent Deeds of Assent?',
+        ramificationNote: 'Ask specifically whether both Probate and Deeds of Assent are included in the quote—they are often billed as two separate phases.'
+      },
+      {
+        id: 'scr_valuator',
+        title: '2. Ordering Property Valuations (Serves Both T&T & Canada)',
+        officialAgency: 'Chartered Valuator (Trinidad & Tobago)',
+        plainGoal: 'Get written market valuation reports that satisfy Trinidad Probate Court (Form 22) AND protect Canadian heirs on future Canadian capital gains taxes.',
+        docsToHaveReady: 'Property addresses/wards, Valuation PINs (if known), survey plans, copy of deed/RPO folio, and exact Date of Death (or target Gift Date).',
+        formalScript: 'Good day. We require formal written Fair Market Valuation reports prepared by a Chartered Valuator for real properties in Trinidad and Tobago. These valuations are required both for filing Form 22 at the Supreme Court Probate Registry and to establish Fair Market Value as of the valuation date for Canada Revenue Agency Adjusted Cost Base (ACB) purposes. Could you provide your fee quote, turnaround time, and the exact title documents you need to proceed?',
+        ramificationNote: 'One formal Chartered Valuation satisfies both countries—saving money and preventing CRA disputes years later.'
+      },
+      {
+        id: 'scr_valuation_div',
+        title: '3. Checking Property Identification Numbers (PINs) & Tax Status',
+        officialAgency: 'Valuation Division & Board of Inland Revenue (Ministry of Finance, T&T)',
+        plainGoal: 'Confirm every property has a registered PIN and find out if any Property Tax returns or arrears need to be cleared.',
+        docsToHaveReady: 'Owner\'s full name, BIR number, property address/ward, copy of registered Deed or RPO Certificate of Title, and prior Land & Building Tax receipts.',
+        formalScript: 'Good day. I am inquiring on behalf of the property owner to confirm the registered Property Identification Number (PIN), Valuation Return filing status, and current Property Tax / Land and Building Tax standing for the parcel described in this Deed/Certificate of Title. Could you advise what documentation or assessment payments are required to ensure the parcel is in good standing for future conveyancing?',
+        ramificationNote: 'Doing this while the father is living avoids months of administrative bottlenecks during active probate.'
+      },
+      {
+        id: 'scr_wasa',
+        title: '4. Requesting a Water Rates Clearance Certificate',
+        officialAgency: 'Water and Sewerage Authority (WASA — Trinidad & Tobago)',
+        plainGoal: 'Confirm water accounts are current and learn how to obtain the official Clearance Certificate needed before any deed transfer.',
+        docsToHaveReady: 'WASA customer/account number for each property, latest paid WASA bill, copy of Deed/RPO Title, and owner/executor ID.',
+        formalScript: 'Good day. We are preparing property documentation for conveyancing/estate administration and need to verify the current balance on this WASA account and confirm the exact requirements, processing timeline, and validity period to obtain a WASA Clearance Certificate for this parcel.',
+        ramificationNote: 'WASA Clearance Certificates expire after a limited window—confirm balances early, then request the official certificate right when your attorney is ready to register the deed.'
+      },
+      {
+        id: 'scr_cpa',
+        title: '5. Consulting a Canadian Cross-Border Accountant',
+        officialAgency: 'Canadian Cross-Border CPA (Chartered Professional Accountant)',
+        plainGoal: 'Make sure your wife doesn\'t accidentally trigger Canadian corporate/trust tax filings for a Trinidad estate, and clarify Form T1135 for Canadian heirs.',
+        docsToHaveReady: 'Anonymized estate summary (number of T&T properties, whether any earn rent, approx. value in CAD, number of Canadian-resident heirs).',
+        formalScript: 'Hello. My spouse—a Canadian resident and dual Canadian/Trinidadian citizen—is named sole Executrix of her father\'s Trinidad and Tobago estate, which includes multiple T&T properties (some potentially generating rental income) and several Canadian-resident beneficiaries. Could we book a planning review to address: (1) estate residency risk under CRA Income Tax Folio S6-F1-C1 and T3 Trust filing obligations, (2) Date-of-Death versus Deed-of-Gift ACB documentation in CAD, and (3) CRA Form T1135 triggers for Canadian heirs?',
+        ramificationNote: 'Ask whether appointing a Trinidad co-executor or local agent reduces CRA central-management-and-control risk.'
+      },
+      {
+        id: 'scr_apostille',
+        title: '6. Getting Canadian Signatures Stamped for Trinidad Courts',
+        officialAgency: 'Canadian Notary Public & Provincial Authority / Global Affairs Canada (Apostille)',
+        plainGoal: 'Ensure executor affidavits signed in Canada carry the official international Hague Apostille stamp so Trinidad\'s Probate Registry accepts them.',
+        docsToHaveReady: 'Unsigned affidavit drafted by your T&T Attorney (wait to sign in front of the Notary!), valid government photo ID, and your T&T Attorney\'s courier address.',
+        formalScript: 'Hello. I have an affidavit prepared by an Attorney-at-Law in Trinidad and Tobago for filing at the Supreme Court of Trinidad and Tobago. I need to swear and sign it before a Notary Public and obtain a Canadian Hague Apostille Certificate so it is legally recognized in Trinidad and Tobago. Could you confirm your notarization fee and whether your office submits for the provincial Apostille or if I should submit directly?',
+        ramificationNote: 'Never sign the affidavit before arriving at the Notary\'s office, and verify whether your province issues Apostilles directly (e.g., Ontario, BC, Alberta, Saskatchewan, Quebec) or via Global Affairs Canada.'
+      }
+    ];
+
+    function termChipHtml(termId, customLabel) {
+      const t = PLAIN_TERM_GUIDE.find(x => x.id === termId);
+      if (!t) return '';
+      return `<button type="button" onclick="openTermModal('${t.id}')" class="term-chip" title="Plain-English explanation of ${esc(t.formalName)}"><span class="font-bold text-[#CE1126]" aria-hidden="true">?</span><span>${esc(customLabel || t.shortLabel)}</span></button>`;
+    }
+
     function renderConsultantTab() {
       const fx = Number(state.profile.fxRateTtdToCad) || 0.205;
       const subTabs = [
+        { id: 'guide', label: 'Plain-English Guide & Scripts' },
         { id: 'comparator', label: 'Deed of Gift vs. Will' },
         { id: 'library', label: 'Law & Tax Library' },
         { id: 'notebooklm', label: 'NotebookLM Companion' }
@@ -3304,7 +3725,136 @@ Rules:
 
       let bodyHtml = '';
 
-      if (consultantSubTab === 'comparator') {
+      if (consultantSubTab === 'guide') {
+        const gq = (guideSearch || '').trim().toLowerCase();
+        const filteredTerms = PLAIN_TERM_GUIDE.filter(t =>
+          !gq || (t.shortLabel + ' ' + t.everydayLabel + ' ' + t.formalName + ' ' + t.plainEnglish + ' ' + t.category).toLowerCase().includes(gq)
+        );
+
+        bodyHtml = `
+          <!-- INTRO CALLOUT FOR BEGINNERS -->
+          <section class="surface-card p-4 sm:p-5 space-y-3" style="border-left: 3px solid #CE1126;">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <span class="text-xs font-semibold uppercase tracking-wider text-[#CE1126]">Start Here If Everything Feels New</span>
+                <h3 class="text-base font-semibold mt-0.5">Everyday English for Your Family · Formal Wording for Agencies &amp; Lawyers</h3>
+              </div>
+              <span class="badge soft-badge-success self-start sm:self-auto shrink-0">Beginner-Friendly</span>
+            </div>
+            <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+              You do not need legal training to use this workspace. Below you'll find <strong>what new expenses to expect</strong>, <strong>exact scripts with formal terminology</strong> when calling Trinidad or Canadian officials, and a <strong>tap-to-explain dictionary</strong> showing what each document looks like when completed and what happens if a step is skipped.
+            </p>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button type="button" onclick="openPlainGuide('guide-costs')" class="ctrl-btn btn-tt-secondary">1. Expected Costs (${ESTATE_COST_GUIDE.length})</button>
+              <button type="button" onclick="openPlainGuide('guide-scripts')" class="ctrl-btn btn-tt-secondary">2. Agency &amp; Lawyer Scripts (${AGENCY_CONVERSATION_SCRIPTS.length})</button>
+              <button type="button" onclick="openPlainGuide('guide-dictionary')" class="ctrl-btn btn-tt-secondary">3. Plain-English Dictionary (${PLAIN_TERM_GUIDE.length})</button>
+            </div>
+          </section>
+
+          <!-- 1. EXPECTED NEW EXPENSES & WHO PAYS -->
+          <section id="guide-costs" class="surface-card p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-semibold">1. New Expenses &amp; Costs to Expect (And Who Normally Pays)</h3>
+                <p class="text-xs text-[var(--muted-foreground)]">Good news first: <strong>Trinidad &amp; Tobago has TT$0 Estate Duty / inheritance tax</strong> and <strong>Canada has CA$0 inheritance tax</strong>. These are the real administrative &amp; professional costs to budget for.</p>
+              </div>
+              <button type="button" onclick="switchTab('ledger')" class="ctrl-btn btn-tt-ghost shrink-0">Open Expense Ledger →</button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              ${ESTATE_COST_GUIDE.map(c => `
+                <article class="surface-inset p-4 space-y-2 text-xs">
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <h4 class="text-sm font-semibold leading-snug">${esc(c.title)}</h4>
+                    <span class="badge ${c.payerTone} shrink-0">${esc(c.payer)}</span>
+                  </div>
+                  <p class="text-[var(--muted-foreground)] leading-relaxed">${esc(c.plainWhy)}</p>
+                  <div class="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--card-border)] text-[var(--muted-foreground)] leading-relaxed">
+                    <strong class="text-[var(--foreground)]">Watch-Out / Ramification:</strong> ${esc(c.ramification)}
+                  </div>
+                  <div class="text-[11px] text-[var(--muted-foreground)] pt-0.5">
+                    <strong>Formal designation:</strong> ${esc(c.formalTerm)}
+                  </div>
+                </article>
+              `).join('')}
+            </div>
+          </section>
+
+          <!-- 2. REQUIRED CONVERSATIONS & EXACT FORMAL SCRIPTS -->
+          <section id="guide-scripts" class="surface-card p-4 sm:p-5 space-y-4">
+            <div>
+              <h3 class="text-base font-semibold">2. Required Conversations &amp; Ready-to-Use Formal Scripts</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">Expand any conversation below to see who to contact, which completed papers to bring, and exact formal wording you can read aloud or paste into an email.</p>
+            </div>
+
+            <div class="space-y-3">
+              ${AGENCY_CONVERSATION_SCRIPTS.map((sc, i) => `
+                <details class="detail-expander" ${i === 0 ? 'open' : ''}>
+                  <summary>
+                    <span class="font-semibold text-[var(--foreground)]">${esc(sc.title)} <span class="font-normal text-[var(--muted-foreground)]">· ${esc(sc.officialAgency)}</span></span>
+                  </summary>
+                  <div class="p-4 space-y-3 text-xs leading-relaxed">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div class="p-3 rounded-lg bg-[var(--card)] border border-[var(--card-border)] space-y-1">
+                        <div class="font-semibold text-[var(--foreground)]">Your Goal (Plain English)</div>
+                        <p class="text-[var(--muted-foreground)]">${esc(sc.plainGoal)}</p>
+                      </div>
+                      <div class="p-3 rounded-lg bg-[var(--card)] border border-[var(--card-border)] space-y-1">
+                        <div class="font-semibold text-[var(--foreground)]">Completed Papers / Info to Have Ready</div>
+                        <p class="text-[var(--muted-foreground)]">${esc(sc.docsToHaveReady)}</p>
+                      </div>
+                    </div>
+
+                    <div class="p-3.5 rounded-lg bg-[var(--card)] border border-[#CE1126]/30 space-y-2">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-semibold text-[#CE1126]">Exact Formal Script for ${esc(sc.officialAgency)}</span>
+                        <div class="flex flex-wrap items-center gap-2">
+                          ${SafeVoice.speakBtnHtml('script_' + sc.id, `speakAgencyScript('${sc.id}')`, 'Listen', 'sm:!min-h-[34px] !px-3 !text-xs')}
+                          <button type="button" onclick="copyAgencyScript('${sc.id}')" class="ctrl-btn btn-tt-secondary sm:!min-h-[34px] !px-3 !text-xs">Copy Formal Script</button>
+                        </div>
+                      </div>
+                      <p class="font-mono text-[12px] text-[var(--foreground)] leading-relaxed">"${esc(sc.formalScript)}"</p>
+                    </div>
+
+                    <div class="text-[var(--muted-foreground)]">
+                      <strong class="text-[var(--foreground)]">Key Ramification / Tip:</strong> ${esc(sc.ramificationNote)}
+                    </div>
+                  </div>
+                </details>
+              `).join('')}
+            </div>
+          </section>
+
+          <!-- 3. PLAIN-ENGLISH ESTATE DICTIONARY & COMPLETED PAPERWORK -->
+          <section id="guide-dictionary" class="surface-card p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-semibold">3. Plain-English Dictionary &amp; Completed Paperwork (${filteredTerms.length}/${PLAIN_TERM_GUIDE.length})</h3>
+                <p class="text-xs text-[var(--muted-foreground)]">Tap any card to see its plain-English meaning, ramifications if skipped, expected cost, what the completed document looks like, and formal wording for officials.</p>
+              </div>
+              <input id="guide-term-search" type="search" value="${esc(guideSearch)}" oninput="updateGuideSearch(this.value)" placeholder="Search Form 22, Deed, PIN, WASA, ACB..." class="ctrl-input lg:w-72" />
+            </div>
+
+            ${filteredTerms.length === 0 ? `
+              <div class="p-5 text-center text-xs text-[var(--muted-foreground)] border border-dashed border-[var(--border)] rounded-lg">No terms match "${esc(guideSearch)}".</div>
+            ` : `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                ${filteredTerms.map(t => `
+                  <button type="button" onclick="openTermModal('${t.id}')" class="surface-inset p-4 text-left hover:border-[#CE1126] transition cursor-pointer space-y-1.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="badge soft-badge-tt">${esc(t.shortLabel)}</span>
+                      <span class="text-[11px] text-[var(--muted-foreground)]">${esc(t.category)}</span>
+                    </div>
+                    <div class="text-sm font-semibold leading-snug text-[var(--foreground)]">${esc(t.everydayLabel)}</div>
+                    <p class="text-xs text-[var(--muted-foreground)] line-clamp-2 leading-relaxed">${esc(t.plainEnglish)}</p>
+                    <div class="text-xs font-medium text-[#CE1126] pt-1">View ramifications, costs &amp; formal wording →</div>
+                  </button>
+                `).join('')}
+              </div>
+            `}
+          </section>
+        `;
+      } else if (consultantSubTab === 'comparator') {
         const calc = giftCalc;
         const effectiveFirstTime = calc.propClass === 'res_dwelling' && calc.firstTimeHomeowner;
         const dutyRes = estimateStampDuty(calc.valueTtd, calc.propClass, effectiveFirstTime);
@@ -3321,6 +3871,13 @@ Rules:
                 <p class="text-xs text-[var(--muted-foreground)]">Select one of your logged T&amp;T properties or model a custom parcel to compare T&amp;T Stamp Duty, Foreign Investment Act rules, and CRA tax impact.</p>
               </div>
               <span class="badge soft-badge-tt shrink-0">Live T&amp;T / CRA Estimator</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="text-[var(--muted-foreground)]">Plain-English help:</span>
+              ${termChipHtml('deed_of_gift')}
+              ${termChipHtml('life_interest')}
+              ${termChipHtml('stamp_duty')}
+              ${termChipHtml('deed_of_assent')}
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
@@ -3771,7 +4328,7 @@ Rules:
       document.getElementById('modal-root').classList.remove('hidden');
     }
     function closeModal() {
-      SafeVoice.stopListening();
+      SafeVoice.stopAll();
       document.getElementById('modal-root').classList.add('hidden');
     }
 
@@ -3972,6 +4529,99 @@ Rules:
       await persistState();
       renderAll();
       showToast(url ? 'Saved NotebookLM link locally in this browser' : 'Cleared saved NotebookLM link');
+    };
+
+    window.openPlainGuide = (sectionId) => {
+      activeTab = 'consultant';
+      consultantSubTab = 'guide';
+      renderAll();
+      if (sectionId) {
+        setTimeout(() => {
+          const el = document.getElementById(sectionId);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 60);
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    };
+
+    window.updateGuideSearch = (v) => {
+      guideSearch = v;
+      renderAll();
+      const el = document.getElementById('guide-term-search');
+      if (el) { el.focus(); el.setSelectionRange(v.length, v.length); }
+    };
+
+    window.copyAgencyScript = (scriptId) => {
+      const sc = AGENCY_CONVERSATION_SCRIPTS.find(x => x.id === scriptId);
+      if (!sc) return;
+      copyTextSafe(sc.formalScript, `Copied formal script for ${sc.officialAgency}`);
+    };
+
+    window.speakAgencyScript = (scriptId) => {
+      const sc = AGENCY_CONVERSATION_SCRIPTS.find(x => x.id === scriptId);
+      if (!sc) return;
+      const spoken = `${sc.title}. Who to contact: ${sc.officialAgency}. Goal: ${sc.plainGoal}. What to say: ${sc.formalScript}`;
+      SafeVoice.toggleSpeak('script_' + sc.id, spoken);
+    };
+
+    window.speakTermGuide = (termId) => {
+      const t = PLAIN_TERM_GUIDE.find(x => x.id === termId);
+      if (!t) return;
+      const spoken = `${t.everydayLabel}, formally called ${t.formalName}. In plain English: ${t.plainEnglish} Why it matters: ${t.ramifications} Expected costs: ${t.costs} Completed paperwork to expect: ${t.completedDoc}`;
+      SafeVoice.toggleSpeak('term_' + t.id, spoken);
+    };
+
+    window.copyFormalPhrase = (termId) => {
+      const t = PLAIN_TERM_GUIDE.find(x => x.id === termId);
+      if (!t) return;
+      copyTextSafe(t.sayToOfficials, `Copied formal wording for "${t.shortLabel}"`);
+    };
+
+    window.openTermModal = (termId) => {
+      const t = PLAIN_TERM_GUIDE.find(x => x.id === termId);
+      if (!t) return;
+      openModal(t.everydayLabel, `Official term: ${t.formalName}`, `
+        <div class="space-y-3.5 text-xs leading-relaxed">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="badge soft-badge-tt">${esc(t.category)}</span>
+            ${SafeVoice.speakBtnHtml('term_' + t.id, `speakTermGuide('${t.id}')`, 'Listen to Explanation (Local)')}
+          </div>
+
+          <div class="surface-inset p-3.5 space-y-1">
+            <div class="font-semibold text-sm text-[var(--foreground)]">1. In Plain English</div>
+            <p class="text-[var(--muted-foreground)]">${esc(t.plainEnglish)}</p>
+          </div>
+
+          <div class="surface-inset p-3.5 space-y-1">
+            <div class="font-semibold text-sm text-[var(--foreground)]">2. Ramifications (What Happens If Skipped or Done Wrong)</div>
+            <p class="text-[var(--muted-foreground)]">${esc(t.ramifications)}</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="surface-inset p-3.5 space-y-1">
+              <div class="font-semibold text-sm text-[var(--foreground)]">3. Expected Costs / Expenses</div>
+              <p class="text-[var(--muted-foreground)]">${esc(t.costs)}</p>
+            </div>
+            <div class="surface-inset p-3.5 space-y-1">
+              <div class="font-semibold text-sm text-[var(--foreground)]">4. Completed Document to Expect</div>
+              <p class="text-[var(--muted-foreground)]">${esc(t.completedDoc)}</p>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-lg bg-[var(--background)] border border-[#CE1126]/30 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-semibold text-sm text-[#CE1126]">5. Exact Wording for Agencies &amp; Lawyers</span>
+              <button type="button" onclick="copyFormalPhrase('${t.id}')" class="ctrl-btn btn-tt-secondary sm:!min-h-[32px] !px-3 !text-xs">Copy Formal Wording</button>
+            </div>
+            <p class="font-mono text-[12px] text-[var(--foreground)] leading-relaxed">"${esc(t.sayToOfficials)}"</p>
+          </div>
+
+          <div class="flex justify-end pt-1">
+            <button type="button" onclick="closeModal()" class="ctrl-btn btn-tt-primary">Got It</button>
+          </div>
+        </div>
+      `);
     };
 
     window.openInterview = async (sitDown) => {
