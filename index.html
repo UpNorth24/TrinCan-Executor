@@ -451,7 +451,7 @@
             </div>
             <div class="grid grid-cols-2 sm:flex items-center gap-2">
               <button id="open-security-btn" type="button" class="ctrl-btn btn-tt-secondary">Vault &amp; Backup</button>
-              <button id="print-binder-btn" type="button" class="ctrl-btn btn-tt-ghost">Travel Binder</button>
+              <button id="open-reports-btn" type="button" class="ctrl-btn btn-tt-ghost">Reports &amp; Exports</button>
             </div>
           </div>
         </div>
@@ -487,7 +487,7 @@
     <!-- FOOTER DISCLAIMER -->
     <footer class="text-xs text-[var(--muted-foreground)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-3 border-t border-[var(--border)]">
       <span>Workflow &amp; readiness organizer only — not legal or tax advice. Confirm filings with a T&amp;T Attorney-at-Law and a Canadian cross-border CPA.</span>
-      <span class="font-mono tabular-nums shrink-0">Pilot v1.6 · T&amp;T Edition · Local Device Storage</span>
+      <span class="font-mono tabular-nums shrink-0">Pilot v1.7 · T&amp;T Edition · Local Device Storage</span>
     </footer>
   </div>
 
@@ -4262,42 +4262,499 @@ Rules:
       `;
     }
 
-    function renderPrintBinder() {
-      const fx = Number(state.profile.fxRateTtdToCad) || 0.205;
-      const first72 = state.tasks.filter(t => t.phase === 'first_72h');
-      document.getElementById('print-binder').innerHTML = `
-        <div class="border-b-4 border-[#CE1126] pb-3">
-          <h1 class="text-xl font-bold">Trinidad &amp; Tobago Emergency Travel Binder</h1>
-          <p class="text-xs">Estate of ${esc(state.profile.testatorName)} (${esc(state.profile.testatorLocation || 'Trinidad')}) · Executor: ${esc(state.profile.executorName)} (${esc(state.profile.executorCitizenships)})${state.profile.coExecutorName ? ' · ' + esc(state.profile.coExecutorRole) + ': ' + esc(state.profile.coExecutorName) : ''} · Printed ${new Date().toLocaleDateString()}</p>
-        </div>
-        <div>
-          <h2 class="font-bold text-base mb-1">1. Original Will &amp; Key Roles</h2>
-          <p><strong>Original Will Location:</strong> ${esc(state.profile.willLocation || 'Not recorded')}</p>
-          <p><strong>Executor T&amp;T Passport Expiry:</strong> ${esc(state.profile.ttPassportExpiry || 'Not recorded')}</p>
-          <ul class="list-disc pl-5 mt-2 space-y-1">
-            ${(state.profile.contacts || []).map(c => `<li><strong>${esc(c.role)}:</strong> ${esc(c.name || 'TBD')} (${esc(c.phone || 'No phone')}) — ${esc(c.notes || '')}</li>`).join('')}
-          </ul>
-        </div>
-        <div>
-          <h2 class="font-bold text-base mb-1">2. First 72 Hours &amp; Arrival Checklist</h2>
-          <ul class="list-disc pl-5 space-y-1">
-            ${first72.map(t => `<li>[${t.status === 'done' ? 'x' : ' '}] <strong>${esc(t.title)}</strong> (${esc(t.agency)}) — ${esc(t.notes)}</li>`).join('')}
-          </ul>
-        </div>
-        <div>
-          <h2 class="font-bold text-base mb-1">3. Trinidad &amp; Tobago Properties (${state.properties.length})</h2>
-          <ul class="list-disc pl-5 space-y-1">
-            ${state.properties.map(p => `<li><strong>${esc(p.name)}</strong> (${esc(p.island)}) — ${esc(p.address)} | Deed/Folio: ${esc(p.deedOrFolioNumber || 'Missing')} | Original Deed: ${esc(p.originalDeedLocation || 'Unknown')} | PIN: ${esc(p.valuationPin || 'Missing')} | Est: ${fmtTtd(p.estimatedValueTtd)} (${fmtCad((Number(p.estimatedValueTtd)||0)*fx)})</li>`).join('')}
-          </ul>
-        </div>
-        <div>
-          <h2 class="font-bold text-base mb-1">4. Heir Directory (${state.heirs.length})</h2>
-          <ul class="list-disc pl-5 space-y-1">
-            ${state.heirs.map(h => `<li><strong>${esc(h.fullLegalName)}</strong> (${esc(h.relationship)}, ${esc(h.countryOfResidence)}, Citizenship: ${esc(h.citizenship)}) — ${esc(h.phone || '')} ${esc(h.email || '')}</li>`).join('')}
-          </ul>
-        </div>
-      `;
+    // =========================================================================
+    // 5D. CLIENT-SIDE REPORTS & EXPORTS ENGINE (PDF + EXCEL CSV + QUOTE MODE)
+    // =========================================================================
+    let exportAnonymizeMode = false;
+
+    const ExportEngine = (() => {
+      function csvCell(v) {
+        const s = String(v ?? '').replace(/\r?\n/g, ' ');
+        return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      }
+
+      function getScopedData(anonymize) {
+        if (!anonymize) return state;
+        const p = state.profile || {};
+        return {
+          ...state,
+          profile: {
+            ...p,
+            testatorName: 'Testator (Trinidad & Tobago Resident)',
+            testatorLocation: p.testatorLocation ? 'Trinidad & Tobago (Town Redacted)' : 'Trinidad & Tobago',
+            executorName: 'Primary Executor (Canada Resident)',
+            coExecutorName: p.coExecutorName ? 'Co-Executor / Support Partner' : '',
+            willLocation: p.willLocation ? 'Original Will location recorded (redacted for quote)' : 'Not recorded',
+            ttPassportExpiry: p.ttPassportExpiry ? 'Recorded (redacted)' : 'Not recorded',
+            ttBirNumber: p.ttBirNumber ? 'On file (redacted)' : '',
+            contacts: (p.contacts || []).map((c, idx) => ({
+              ...c,
+              name: c.name ? `Contact #${idx + 1} (Redacted)` : 'Not assigned yet',
+              phone: '',
+              email: '',
+              notes: ''
+            }))
+          },
+          properties: (state.properties || []).map((pr, idx) => ({
+            ...pr,
+            name: `Property #${idx + 1} — ${pr.island} (${(pr.useType || 'residential').replace('_', ' ')})`,
+            address: `${pr.island} (Address redacted for quote)`,
+            deedOrFolioNumber: pr.deedOrFolioNumber ? 'On file (redacted)' : 'Missing',
+            valuationPin: pr.valuationPin ? 'On file (redacted)' : 'Missing',
+            originalDeedLocation: pr.originalDeedLocation ? 'Recorded (redacted)' : 'Unverified',
+            wasaAccount: '',
+            ttecAccount: '',
+            notes: ''
+          })),
+          assets: (state.assets || []).map((a, idx) => ({
+            ...a,
+            name: `Asset #${idx + 1} (${a.category || 'Financial'})`,
+            institution: 'Institution redacted',
+            notes: ''
+          })),
+          heirs: (state.heirs || []).map((h, idx) => ({
+            ...h,
+            fullLegalName: `Heir #${idx + 1}`,
+            phone: '',
+            email: '',
+            notes: ''
+          })),
+          bequests: (state.bequests || []).map(b => ({
+            ...b,
+            conditions: b.conditions ? 'Condition on file (redacted for quote)' : ''
+          })),
+          ledger: (state.ledger || []).map((e, idx) => ({
+            ...e,
+            description: `Accounting Entry #${idx + 1} (${(e.taxClassification || '').replace(/_/g, ' ')})`
+          }))
+        };
+      }
+
+      function buildReportHtml(reportType, anonymize) {
+        const d = getScopedData(anonymize);
+        const fx = Number(d.profile.fxRateTtdToCad) || 0.205;
+        const today = new Date().toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' });
+        const anonBanner = anonymize
+          ? `<div style="padding:8px 12px; border:1px solid #157347; background:#F0FDF4; border-radius:6px; font-size:11px; margin-bottom:12px;"><strong>Quote Mode (Anonymized Draft):</strong> Real family names, addresses, deed numbers, and Valuation PINs have been redacted for preliminary advisor fee quotes.</div>`
+          : '';
+        const headerBlock = (title, subtitle) => `
+          <div style="border-bottom:4px solid #CE1126; padding-bottom:10px; margin-bottom:14px;">
+            <div style="font-size:10px; text-transform:uppercase; letter-spacing:0.08em; color:#CE1126; font-weight:700;">TrinCan Executor · Cross-Border Estate Report</div>
+            <h1 style="font-size:20px; font-weight:700; margin:2px 0 4px 0;">${esc(title)}</h1>
+            <p style="font-size:11px; color:#475467; margin:0;">${esc(subtitle)} · Generated ${today} · FX: 1 TTD = CA$${fx}</p>
+          </div>
+          ${anonBanner}
+        `;
+        const footerBlock = `
+          <div style="margin-top:20px; padding-top:10px; border-top:1px solid #D0D5DD; font-size:10px; color:#667085;">
+            Prepared locally inside TrinCan Executor (zero cloud upload). Informational working summary only — not legal or tax advice. Confirm all filings with a licensed Trinidad &amp; Tobago Attorney-at-Law and a Canadian cross-border CPA.
+          </div>
+        `;
+
+        if (reportType === 'attorney') {
+          const totalPropTtd = d.properties.reduce((s, p) => s + (Number(p.estimatedValueTtd) || 0), 0);
+          const form22Assets = d.assets.filter(a => a.probateStatus === 'form22_probate');
+          const excludedAssets = d.assets.filter(a => a.probateStatus !== 'form22_probate');
+          const form22Total = totalPropTtd + form22Assets.reduce((s, a) => s + (Number(a.estimatedValueTtd) || 0), 0);
+          const openLegalTasks = d.tasks.filter(t => t.status !== 'done' && (t.phase === 'prepare_ahead' || t.phase === 'tt_probate')).slice(0, 8);
+          const fiaFlags = [];
+          d.bequests.forEach(b => {
+            if (b.assetType !== 'property') return;
+            const pr = d.properties.find(x => x.id === b.assetId);
+            const h = d.heirs.find(x => x.id === b.heirId);
+            if (pr && h && h.citizenship === 'Foreign' && (pr.island === 'Tobago' || (Number(pr.acreage) || 0) > 1)) {
+              fiaFlags.push(`${h.fullLegalName} (Foreign national) → ${pr.name} (${pr.island}, ${pr.acreage || '?'} ac)`);
+            }
+          });
+
+          return `
+            ${headerBlock('Trinidad & Tobago Attorney-at-Law Consultation Packet', `Estate of ${d.profile.testatorName} · Executor: ${d.profile.executorName} (${d.profile.executorCitizenships})`)}
+            <div style="margin-bottom:14px;">
+              <h2 style="font-size:14px; font-weight:700; margin-bottom:6px;">1. Estate Overview &amp; Will Status</h2>
+              <p style="font-size:12px; margin:2px 0;"><strong>Planning Mode:</strong> ${d.profile.mode === 'prepare_ahead' ? 'Prepare Ahead (Testator Living)' : 'Active Administration (Post-Passing)'}</p>
+              <p style="font-size:12px; margin:2px 0;"><strong>Original Signed Will Location:</strong> ${esc(d.profile.willLocation || 'Not recorded')}</p>
+              <p style="font-size:12px; margin:2px 0;"><strong>Estimated Local T&amp;T Form 22 Probate Gross Value:</strong> ${fmtTtd(form22Total)} (${fmtCad(form22Total * fx)}) ${form22Total > 4800 ? '— Exceeds TT$4,800 threshold (Local Attorney-at-Law required)' : ''}</p>
+              <p style="font-size:12px; margin:2px 0;"><strong>Heirs Summary:</strong> ${d.heirs.length} total (${d.heirs.filter(h => h.citizenship === 'TT').length} T&amp;T Citizens, ${d.heirs.filter(h => h.citizenship === 'CARICOM').length} CARICOM, ${d.heirs.filter(h => h.citizenship === 'Foreign').length} Foreign Nationals)</p>
+            </div>
+
+            <div style="margin-bottom:14px;">
+              <h2 style="font-size:14px; font-weight:700; margin-bottom:6px;">2. Trinidad &amp; Tobago Real Estate Register (${d.properties.length} Parcels)</h2>
+              <table style="width:100%; border-collapse:collapse; font-size:11px;">
+                <thead>
+                  <tr style="border-bottom:2px solid #111315; text-align:left;">
+                    <th style="padding:5px 4px;">Property / Island</th>
+                    <th style="padding:5px 4px;">Title System</th>
+                    <th style="padding:5px 4px;">Deed / Folio &amp; PIN</th>
+                    <th style="padding:5px 4px;">Acreage / Tax</th>
+                    <th style="padding:5px 4px; text-align:right;">Est. Value (TTD)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${d.properties.length === 0 ? `<tr><td colspan="5" style="padding:6px 4px; color:#667085;">No properties recorded yet.</td></tr>` : d.properties.map(p => `
+                    <tr style="border-bottom:1px solid #E4E7EC;">
+                      <td style="padding:5px 4px;"><strong>${esc(p.name)}</strong><br/><span style="color:#475467;">${esc(p.address)} · Orig. Deed: ${esc(p.originalDeedLocation || 'Unknown')}</span></td>
+                      <td style="padding:5px 4px;">${esc((p.titleType || 'unknown').replace(/_/g, ' '))}${p.hasTenants ? '<br/>Tenanted (' + fmtTtd(p.monthlyRentTtd) + '/mo)' : ''}</td>
+                      <td style="padding:5px 4px;">Deed: ${esc(p.deedOrFolioNumber || 'Missing')}<br/>PIN: ${esc(p.valuationPin || 'Missing')}</td>
+                      <td style="padding:5px 4px;">${p.acreage || '?'} ac<br/>Tax: ${esc(p.propertyTaxStatus)}</td>
+                      <td style="padding:5px 4px; text-align:right;">${fmtTtd(p.estimatedValueTtd)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+
+            <div style="margin-bottom:14px;">
+              <h2 style="font-size:14px; font-weight:700; margin-bottom:6px;">3. Financial Assets (Form 22 Local vs. Excluded / Direct Beneficiary)</h2>
+              <ul style="font-size:11.5px; padding-left:18px; margin:0;">
+                ${form22Assets.map(a => `<li><strong>[Form 22 Local]</strong> ${esc(a.name)} (${esc(a.institution || 'N/A')}) — ${fmtTtd(a.estimatedValueTtd)}</li>`).join('')}
+                ${excludedAssets.map(a => `<li><strong>[Excluded from Form 22 · ${esc(a.probateStatus.replace(/_/g, ' '))}]</strong> ${esc(a.name)} (${esc(a.jurisdiction)}) — ${fmtTtd(a.estimatedValueTtd)}</li>`).join('')}
+                ${d.assets.length === 0 ? `<li style="color:#667085;">No financial accounts logged yet.</li>` : ''}
+              </ul>
+            </div>
+
+            <div style="margin-bottom:14px;">
+              <h2 style="font-size:14px; font-weight:700; margin-bottom:6px;">4. Heirs, Bequests &amp; Foreign Investment Act (FIA) Flags</h2>
+              ${fiaFlags.length > 0 ? `<div style="padding:6px 10px; border-left:3px solid #B42318; background:#FEF2F2; font-size:11.5px; margin-bottom:6px;"><strong>FIA Licence Review Required:</strong> ${fiaFlags.map(f => esc(f)).join(' ; ')}</div>` : `<p style="font-size:11.5px; color:#157347; margin:2px 0;">No Tobago or &gt;1 acre foreign-national FIA conflicts currently mapped.</p>`}
+              <ul style="font-size:11.5px; padding-left:18px; margin:4px 0 0 0;">
+                ${d.bequests.map(b => {
+                  const pr = b.assetType === 'property' ? d.properties.find(x => x.id === b.assetId) : null;
+                  const h = d.heirs.find(x => x.id === b.heirId);
+                  return `<li><strong>${esc(pr ? pr.name : 'Estate Residue')}</strong> → ${esc(h ? h.fullLegalName : 'Unknown')} (${esc(h ? h.citizenship : '?')}, ${esc(h ? h.countryOfResidence : '?')}) · Share: ${b.sharePercent || 100}% ${b.conditions ? '· ' + esc(b.conditions) : ''}</li>`;
+                }).join('') || '<li style="color:#667085;">No bequests mapped yet.</li>'}
+              </ul>
+            </div>
+
+            <div>
+              <h2 style="font-size:14px; font-weight:700; margin-bottom:6px;">5. Key Questions &amp; Open Items for Legal Review</h2>
+              <ul style="font-size:11.5px; padding-left:18px; margin:0;">
+                ${openLegalTasks.map(t => `<li><strong>${esc(t.title)}</strong>${t.notes ? ' — ' + esc(t.notes) : ''}</li>`).join('') || '<li>Confirm Will validity, Old Law vs. RPO title status, Deed of Gift vs. Will Stamp Duty, and written fee schedule for Probate + Deeds of Assent.</li>'}
+              </ul>
+            </div>
+            ${footerBlock}
+          `;
+        }
+
+        if (reportType === 'cpa') {
+          const canHeirs = d.heirs.filter(h => (h.countryOfResidence || '').toLowerCase().includes('canada'));
+          const tenantedProps = d.properties.filter(p => p.hasTenants);
+          const monthlyRentTtd = tenantedProps.reduce((s, p) => s + (Number(p.monthlyRentTtd) || 0), 0);
+          const toCad = (e) => e.currency === 'CAD' ? Number(e.amount) : Number(e.amount) * (Number(e.fxRateToCad) || fx);
+          const postDeathIncomeCad = d.ledger.filter(e => e.taxClassification === 'post_death_income').reduce((s, e) => s + toCad(e), 0);
+          const reimbCad = d.ledger.filter(e => e.taxClassification === 'reimbursable_executor_expense').reduce((s, e) => s + toCad(e), 0);
+          const taxTasks = d.tasks.filter(t => t.phase === 'cross_border_tax');
+
+          return `
+            ${headerBlock('Canadian Cross-Border CPA Tax & Form T1135 Brief', `Executor: ${d.profile.executorName} (Canadian Resident · ${d.profile.executorCitizenships}) · Testator Domiciled in Trinidad & Tobago`)}
+            <div style="margin-bottom:14px;">
+              <h2 style="font-size:14px; font-weight:700; margin-bottom:6px;">1. Estate Residency &amp; CRA Folio S6-F1-C1 Screening</h2>
+              <p style="font-size:12px; margin:2px 0;"><strong>Executor Residence:</strong> Canada (${esc(d.profile.executorCitizenships)}) ${d.profile.coExecutorName ? '· Co-Executor / Support: ' + esc(d.profile.coExecutorName) + ' (' + esc(d.profile.coExecutorRole) + ')' : '· Sole Canadian-resident executor'}</p>
+              <p style="font-size:12px; margin:2px 0;"><strong>Active Foreign Rental Exposure:</strong> ${tenantedProps.length} tenanted T&amp;T property(ies) generating ~${fmtTtd(monthlyRentTtd)}/mo (~${fmtCad(monthlyRentTtd * fx)}/mo)</p>
+              <p style="font-size:12px; margin:2px 0;"><strong>Logged Ledger Totals:</strong> Post-Death Income: ${fmtCad(postDeathIncomeCad)} · Reimbursable Executor Expenses: ${fmtCad(reimbCad)}</p>
+              <p style="font-size:11.5px; color:#475467; margin:4px 0 0 0;"><em>Review Goal:</em> Assess whether central management &amp; control in Canada creates T3 Trust residency risk under CRA Folio S6-F1-C1, and whether a T&amp;T co-executor or local agent mitigates exposure.</p>
+            </div>
+
+            <div style="margin-bottom:14px;">
+              <h2 style="font-size:14px; font-weight:700; margin-bottom:6px;">2. Foreign Property Valuation &amp; Canadian ACB Schedule (${d.properties.length} Parcels)</h2>
+              <table style="width:100%; border-collapse:collapse; font-size:11px;">
+                <thead>
+                  <tr style="border-bottom:2px solid #111315; text-align:left;">
+                    <th style="padding:5px 4px;">Property (T&amp;T)</th>
+                    <th style="padding:5px 4px;">Use / Rental Status</th>
+                    <th style="padding:5px 4px; text-align:right;">Est. FMV (TTD)</th>
+                    <th style="padding:5px 4px; text-align:right;">Est. FMV (CAD)</th>
+                    <th style="padding:5px 4px;">Date-of-Death ACB Valuation</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${d.properties.length === 0 ? `<tr><td colspan="5" style="padding:6px 4px; color:#667085;">No properties recorded yet.</td></tr>` : d.properties.map(p => {
+                    const cadVal = (Number(p.estimatedValueTtd) || 0) * fx;
+                    return `
+                      <tr style="border-bottom:1px solid #E4E7EC;">
+                        <td style="padding:5px 4px;"><strong>${esc(p.name)}</strong> (${esc(p.island)})</td>
+                        <td style="padding:5px 4px;">${esc((p.useType || '').replace('_', ' '))}${p.hasTenants ? ' · Tenanted' : ''}</td>
+                        <td style="padding:5px 4px; text-align:right;">${fmtTtd(p.estimatedValueTtd)}</td>
+                        <td style="padding:5px 4px; text-align:right;"><strong>${fmtCad(cadVal)}</strong>${cadVal >= 100000 ? ' *' : ''}</td>
+                        <td style="padding:5px 4px;">${p.dateOfDeathValuationReady ? 'Formal report on file' : 'Chartered valuation needed'}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+              <p style="font-size:10.5px; color:#475467; margin-top:4px;">* Property gross CAD value exceeds CA$100,000 — check proportional share &amp; personal-use vs. rental/investment classification for CRA Form T1135.</p>
+            </div>
+
+            <div style="margin-bottom:14px;">
+              <h2 style="font-size:14px; font-weight:700; margin-bottom:6px;">3. Canadian-Resident Heirs &amp; Form T1135 Screening (${canHeirs.length} Heirs)</h2>
+              <ul style="font-size:11.5px; padding-left:18px; margin:0;">
+                ${canHeirs.map(h => {
+                  const bqs = d.bequests.filter(b => b.heirId === h.id);
+                  const estShareCad = bqs.reduce((s, b) => {
+                    if (b.assetType !== 'property') return s;
+                    const pr = d.properties.find(x => x.id === b.assetId);
+                    return s + ((Number(pr && pr.estimatedValueTtd) || 0) * ((Number(b.sharePercent) || 100) / 100) * fx);
+                  }, 0);
+                  return `<li><strong>${esc(h.fullLegalName)}</strong> (${esc(h.relationship)}, ${esc(h.citizenship)}) — Mapped property share est.: <strong>${fmtCad(estShareCad)}</strong> ${estShareCad >= 100000 ? '(Flag: Verify Form T1135 personal-use vs. specified foreign property)' : ''}</li>`;
+                }).join('') || '<li style="color:#667085;">No Canadian-resident heirs logged yet.</li>'}
+              </ul>
+            </div>
+
+            <div>
+              <h2 style="font-size:14px; font-weight:700; margin-bottom:6px;">4. Cross-Border Tax Questions &amp; Open CPA Checklist</h2>
+              <ul style="font-size:11.5px; padding-left:18px; margin:0;">
+                ${taxTasks.map(t => `<li>[${t.status === 'done' ? 'x' : ' '}] <strong>${esc(t.title)}</strong>${t.notes ? ' — ' + esc(t.notes) : ''}</li>`).join('') || '<li>Review CRA Folio S6-F1-C1, Date-of-Death vs. Deed-of-Gift ACB documentation, Form T1135, and Foreign Tax Credits.</li>'}
+              </ul>
+            </div>
+            ${footerBlock}
+          `;
+        }
+
+        if (reportType === 'accounting') {
+          const toCad = (e) => e.currency === 'CAD' ? Number(e.amount) : Number(e.amount) * (Number(e.fxRateToCad) || fx);
+          const reimbCad = d.ledger.filter(e => e.taxClassification === 'reimbursable_executor_expense').reduce((s, e) => s + toCad(e), 0);
+          const incomeCad = d.ledger.filter(e => e.taxClassification === 'post_death_income').reduce((s, e) => s + toCad(e), 0);
+          const capitalCad = d.ledger.filter(e => e.taxClassification === 'estate_capital').reduce((s, e) => s + toCad(e), 0);
+
+          return `
+            ${headerBlock('Statement of Estate Account (TTD & CAD Ledger)', `Estate of ${d.profile.testatorName} · Executor: ${d.profile.executorName}`)}
+            <div style="display:flex; gap:12px; margin-bottom:14px; font-size:12px;">
+              <div style="flex:1; padding:8px 10px; border:1px solid #D0D5DD; border-radius:6px;">
+                <div style="color:#475467; font-size:10px;">Reimbursable Executor Expenses</div>
+                <div style="font-size:16px; font-weight:700;">${fmtCad(reimbCad)}</div>
+              </div>
+              <div style="flex:1; padding:8px 10px; border:1px solid #D0D5DD; border-radius:6px;">
+                <div style="color:#475467; font-size:10px;">Post-Death Income (Rent/Dividends)</div>
+                <div style="font-size:16px; font-weight:700;">${fmtCad(incomeCad)}</div>
+              </div>
+              <div style="flex:1; padding:8px 10px; border:1px solid #D0D5DD; border-radius:6px;">
+                <div style="color:#475467; font-size:10px;">Estate Capital Movements</div>
+                <div style="font-size:16px; font-weight:700;">${fmtCad(capitalCad)}</div>
+              </div>
+            </div>
+
+            <h2 style="font-size:14px; font-weight:700; margin-bottom:6px;">Itemized Estate Accounting Transactions (${d.ledger.length})</h2>
+            <table style="width:100%; border-collapse:collapse; font-size:11px;">
+              <thead>
+                <tr style="border-bottom:2px solid #111315; text-align:left;">
+                  <th style="padding:5px 4px;">Date</th>
+                  <th style="padding:5px 4px;">Description</th>
+                  <th style="padding:5px 4px;">Classification</th>
+                  <th style="padding:5px 4px; text-align:right;">Original</th>
+                  <th style="padding:5px 4px; text-align:right;">CAD Equiv.</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${d.ledger.length === 0 ? `<tr><td colspan="5" style="padding:8px 4px; color:#667085;">No accounting entries logged yet.</td></tr>` : d.ledger.map(e => `
+                  <tr style="border-bottom:1px solid #E4E7EC;">
+                    <td style="padding:5px 4px; font-family:monospace;">${esc(e.date)}</td>
+                    <td style="padding:5px 4px;">${esc(e.description)}</td>
+                    <td style="padding:5px 4px;">${esc((e.taxClassification || '').replace(/_/g, ' '))}</td>
+                    <td style="padding:5px 4px; text-align:right; font-family:monospace;">${e.currency === 'TTD' ? fmtTtd(e.amount) : fmtCad(e.amount)}</td>
+                    <td style="padding:5px 4px; text-align:right; font-family:monospace;">${fmtCad(toCad(e))}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+            <p style="font-size:11px; color:#475467; margin-top:12px;"><em>Executor Best Practice:</em> Attach original receipts/bank statements for every line item and obtain signed Beneficiary Receipts &amp; Releases prior to final estate distribution.</p>
+            ${footerBlock}
+          `;
+        }
+
+        // Default: 'binder' — Emergency Travel Binder
+        const first72 = d.tasks.filter(t => t.phase === 'first_72h');
+        return `
+          ${headerBlock('Trinidad & Tobago Emergency Travel Binder', `Estate of ${d.profile.testatorName} (${d.profile.testatorLocation || 'Trinidad'}) · Executor: ${d.profile.executorName} (${d.profile.executorCitizenships})${d.profile.coExecutorName ? ' · ' + d.profile.coExecutorRole + ': ' + d.profile.coExecutorName : ''}`)}
+          <div style="margin-bottom:12px;">
+            <h2 style="font-size:14px; font-weight:700; margin-bottom:4px;">1. Original Will &amp; Key Roles</h2>
+            <p style="font-size:12px; margin:2px 0;"><strong>Original Will Location:</strong> ${esc(d.profile.willLocation || 'Not recorded')}</p>
+            <p style="font-size:12px; margin:2px 0;"><strong>Executor T&amp;T Passport Expiry:</strong> ${esc(d.profile.ttPassportExpiry || 'Not recorded')}</p>
+            <ul style="font-size:11.5px; padding-left:18px; margin-top:6px;">
+              ${(d.profile.contacts || []).map(c => `<li><strong>${esc(c.role)}:</strong> ${esc(c.name || 'TBD')} (${esc(c.phone || 'No phone')}) — ${esc(c.notes || '')}</li>`).join('')}
+            </ul>
+          </div>
+          <div style="margin-bottom:12px;">
+            <h2 style="font-size:14px; font-weight:700; margin-bottom:4px;">2. First 72 Hours &amp; Arrival Checklist</h2>
+            <ul style="font-size:11.5px; padding-left:18px;">
+              ${first72.map(t => `<li>[${t.status === 'done' ? 'x' : ' '}] <strong>${esc(t.title)}</strong> (${esc(t.agency)}) — ${esc(t.notes)}</li>`).join('')}
+            </ul>
+          </div>
+          <div style="margin-bottom:12px;">
+            <h2 style="font-size:14px; font-weight:700; margin-bottom:4px;">3. Trinidad &amp; Tobago Properties (${d.properties.length})</h2>
+            <ul style="font-size:11.5px; padding-left:18px;">
+              ${d.properties.map(p => `<li><strong>${esc(p.name)}</strong> (${esc(p.island)}) — ${esc(p.address)} | Deed/Folio: ${esc(p.deedOrFolioNumber || 'Missing')} | Original Deed: ${esc(p.originalDeedLocation || 'Unknown')} | PIN: ${esc(p.valuationPin || 'Missing')} | Est: ${fmtTtd(p.estimatedValueTtd)} (${fmtCad((Number(p.estimatedValueTtd)||0)*fx)})</li>`).join('')}
+            </ul>
+          </div>
+          <div>
+            <h2 style="font-size:14px; font-weight:700; margin-bottom:4px;">4. Heir Directory (${d.heirs.length})</h2>
+            <ul style="font-size:11.5px; padding-left:18px;">
+              ${d.heirs.map(h => `<li><strong>${esc(h.fullLegalName)}</strong> (${esc(h.relationship)}, ${esc(h.countryOfResidence)}, Citizenship: ${esc(h.citizenship)}) ${h.phone ? '— ' + esc(h.phone) : ''} ${h.email ? esc(h.email) : ''}</li>`).join('')}
+            </ul>
+          </div>
+          ${footerBlock}
+        `;
+      }
+
+      function buildCsvContent(csvType, anonymize) {
+        const d = getScopedData(anonymize);
+        const fx = Number(d.profile.fxRateTtdToCad) || 0.205;
+        let rows = [];
+
+        if (csvType === 'ledger') {
+          rows.push(['Date', 'Tax Classification', 'Description', 'Currency', 'Original Amount', 'FX Rate (TTD->CAD)', 'CAD Equivalent']);
+          d.ledger.forEach(e => {
+            const rate = Number(e.fxRateToCad) || fx;
+            const cad = e.currency === 'CAD' ? Number(e.amount) : Number(e.amount) * rate;
+            rows.push([e.date, e.taxClassification, e.description, e.currency, Number(e.amount).toFixed(2), rate, cad.toFixed(2)]);
+          });
+        } else if (csvType === 'properties') {
+          rows.push(['Record Type', 'Name', 'Island / Jurisdiction', 'Title / Probate Scope', 'Use / Category', 'Acreage', 'Deed / Folio #', 'Valuation PIN', 'Original Deed Location', 'Property Tax Status', 'Tenanted', 'Monthly Rent (TTD)', 'Est. Value (TTD)', 'Est. Value (CAD)', 'CRA ACB Valuation Ready']);
+          d.properties.forEach(p => {
+            const val = Number(p.estimatedValueTtd) || 0;
+            rows.push([
+              'Real Estate', p.name, p.island, p.titleType, p.useType, p.acreage || '',
+              p.deedOrFolioNumber || '', p.valuationPin || '', p.originalDeedLocation || '',
+              p.propertyTaxStatus || '', p.hasTenants ? 'Yes' : 'No', Number(p.monthlyRentTtd) || 0,
+              val, (val * fx).toFixed(2), p.dateOfDeathValuationReady ? 'Yes' : 'No'
+            ]);
+          });
+          d.assets.forEach(a => {
+            const val = Number(a.estimatedValueTtd) || 0;
+            rows.push([
+              'Financial Asset', a.name, a.jurisdiction, a.probateStatus, a.category, '',
+              '', '', '', '', '', 0, val, (val * fx).toFixed(2), ''
+            ]);
+          });
+        } else {
+          rows.push(['Heir Name', 'Relationship', 'Country of Residence', 'Citizenship (FIA)', 'ID Verified', 'Mapped Property / Item', 'Share %', 'Cross-Border Flag', 'Conditions / Notes']);
+          d.heirs.forEach(h => {
+            const bqs = d.bequests.filter(b => b.heirId === h.id);
+            if (bqs.length === 0) {
+              rows.push([h.fullLegalName, h.relationship, h.countryOfResidence, h.citizenship, h.idVerified ? 'Yes' : 'No', 'Unmapped', '', '', h.notes || '']);
+            } else {
+              bqs.forEach(b => {
+                const pr = b.assetType === 'property' ? d.properties.find(x => x.id === b.assetId) : null;
+                let flag = 'Clear';
+                if (pr && h.citizenship === 'Foreign' && (pr.island === 'Tobago' || (Number(pr.acreage) || 0) > 1)) flag = 'FIA Licence Risk';
+                else if (pr && (h.countryOfResidence || '').toLowerCase().includes('canada')) flag = 'CRA ACB / T1135';
+                rows.push([
+                  h.fullLegalName, h.relationship, h.countryOfResidence, h.citizenship, h.idVerified ? 'Yes' : 'No',
+                  pr ? pr.name : 'Estate Residue / General', b.sharePercent || 100, flag, b.conditions || ''
+                ]);
+              });
+            }
+          });
+        }
+
+        return '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
+      }
+
+      return { buildReportHtml, buildCsvContent };
+    })();
+
+    function renderPrintBinder(reportType = 'binder', anonymize = false) {
+      document.getElementById('print-binder').innerHTML = ExportEngine.buildReportHtml(reportType, anonymize);
     }
+
+    window.setExportAnonymize = (checked) => {
+      exportAnonymizeMode = Boolean(checked);
+    };
+
+    window.generateReportHtmlForPreview = (reportType, anonymize) => ExportEngine.buildReportHtml(reportType, Boolean(anonymize));
+    window.generateCsvForPreview = (csvType, anonymize) => ExportEngine.buildCsvContent(csvType, Boolean(anonymize));
+
+    window.printEstateReport = (reportType) => {
+      renderPrintBinder(reportType, exportAnonymizeMode);
+      closeModal();
+      setTimeout(() => window.print(), 80);
+    };
+
+    window.downloadEstateCsv = (csvType) => {
+      const csv = ExportEngine.buildCsvContent(csvType, exportAnonymizeMode);
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const suffix = exportAnonymizeMode ? '-anonymized' : '';
+      const names = {
+        ledger: `trincan-estate-ledger${suffix}-${dateStr}.csv`,
+        properties: `trincan-properties-assets${suffix}-${dateStr}.csv`,
+        heirs: `trincan-heirs-bequests${suffix}-${dateStr}.csv`
+      };
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = names[csvType] || `trincan-export-${dateStr}.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      showToast(`Downloaded ${a.download}`);
+    };
+
+    window.openReportsModal = () => {
+      openModal('Reports & Advisor Exports', 'Generate clean PDFs and Excel-ready CSV spreadsheets directly in your browser (zero cloud upload)', `
+        <div class="space-y-4 text-xs">
+          <!-- QUOTE MODE ANONYMIZATION TOGGLE -->
+          <div class="surface-inset p-3.5 space-y-2">
+            <label class="flex items-start gap-3 cursor-pointer">
+              <input id="export-anon-toggle" type="checkbox" ${exportAnonymizeMode ? 'checked' : ''} onchange="setExportAnonymize(this.checked)" class="mt-0.5 w-4 h-4 accent-[#CE1126] shrink-0" />
+              <div class="space-y-0.5">
+                <div class="font-semibold text-sm text-[var(--foreground)]">Anonymize Names &amp; IDs (Quote Mode)</div>
+                <p class="text-[var(--muted-foreground)] leading-relaxed">Ideal when requesting initial fee quotes from T&amp;T attorneys or Canadian CPAs before retaining them—strips real names, addresses, deed numbers, and PINs while keeping property counts, islands, acreage, values, and legal flags.</p>
+              </div>
+            </label>
+          </div>
+
+          <!-- 1. PRINT-TO-PDF REPORTS -->
+          <div class="space-y-2">
+            <div class="font-semibold text-sm">1. Formatted Consultation &amp; Field Reports (Print / Save as PDF)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="surface-inset p-3.5 space-y-2 flex flex-col justify-between">
+                <div class="space-y-1">
+                  <div class="font-semibold text-sm">T&amp;T Attorney Consultation Packet</div>
+                  <p class="text-[var(--muted-foreground)] leading-relaxed">Will status, Real Estate Register (Old Law/RPO, Deed #s, PINs), Form 22 local assets, FIA flags &amp; open legal questions.</p>
+                </div>
+                <button type="button" onclick="printEstateReport('attorney')" class="ctrl-btn btn-tt-primary w-full">Print / Save PDF</button>
+              </div>
+
+              <div class="surface-inset p-3.5 space-y-2 flex flex-col justify-between">
+                <div class="space-y-1">
+                  <div class="font-semibold text-sm">Canadian CPA Tax &amp; T1135 Brief</div>
+                  <p class="text-[var(--muted-foreground)] leading-relaxed">CRA Folio S6-F1-C1 executor residency profile, TTD→CAD property ACB schedule, Canadian heirs &amp; Form T1135 screening.</p>
+                </div>
+                <button type="button" onclick="printEstateReport('cpa')" class="ctrl-btn btn-tt-primary w-full">Print / Save PDF</button>
+              </div>
+
+              <div class="surface-inset p-3.5 space-y-2 flex flex-col justify-between">
+                <div class="space-y-1">
+                  <div class="font-semibold text-sm">Emergency Travel Binder</div>
+                  <p class="text-[var(--muted-foreground)] leading-relaxed">Compact Trinidad arrival sheet: Original Will location, local contacts, First 72 Hours checklist, properties &amp; heirs.</p>
+                </div>
+                <button type="button" onclick="printEstateReport('binder')" class="ctrl-btn btn-tt-secondary w-full">Print / Save PDF</button>
+              </div>
+
+              <div class="surface-inset p-3.5 space-y-2 flex flex-col justify-between">
+                <div class="space-y-1">
+                  <div class="font-semibold text-sm">Statement of Estate Account</div>
+                  <p class="text-[var(--muted-foreground)] leading-relaxed">Formal TTD/CAD summary of reimbursable executor expenses, post-death income &amp; capital movements for heirs or court.</p>
+                </div>
+                <button type="button" onclick="printEstateReport('accounting')" class="ctrl-btn btn-tt-secondary w-full">Print / Save PDF</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. EXCEL-READY CSV SPREADSHEETS -->
+          <div class="space-y-2">
+            <div class="font-semibold text-sm">2. Excel-Ready Spreadsheets (UTF-8 CSV Downloads)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button type="button" onclick="downloadEstateCsv('ledger')" class="ctrl-btn btn-tt-secondary">Estate Ledger (.csv)</button>
+              <button type="button" onclick="downloadEstateCsv('properties')" class="ctrl-btn btn-tt-secondary">Properties &amp; Assets (.csv)</button>
+              <button type="button" onclick="downloadEstateCsv('heirs')" class="ctrl-btn btn-tt-secondary">Heirs &amp; Bequests (.csv)</button>
+            </div>
+          </div>
+
+          <!-- UNENCRYPTED EXPORT GUARDRAIL -->
+          <div class="px-3.5 py-2.5 rounded-lg soft-badge-warning leading-relaxed">
+            <strong>Security Reminder:</strong> All reports and CSVs are generated 100% locally in your browser. Once saved to your computer or phone, exported PDFs and CSVs are <strong>no longer AES-256 encrypted</strong>—store them carefully and share only with trusted advisors.
+          </div>
+        </div>
+      `);
+    };
 
     let lastVoiceScope = '';
     function renderAll() {
@@ -5546,7 +6003,7 @@ Rules:
     });
     document.getElementById('open-security-btn').addEventListener('click', openSecurityModal);
     document.getElementById('encryption-pill').addEventListener('click', openSecurityModal);
-    document.getElementById('print-binder-btn').addEventListener('click', () => { renderPrintBinder(); window.print(); });
+    document.getElementById('open-reports-btn').addEventListener('click', openReportsModal);
     document.getElementById('modal-close-btn').addEventListener('click', closeModal);
     document.getElementById('modal-root').addEventListener('click', (e) => { if (e.target.id === 'modal-root') closeModal(); });
 
